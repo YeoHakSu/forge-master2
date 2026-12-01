@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>잿불 대장간</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131c;color:#faf1de;font:15px system-ui,sans-serif}main{max-width:560px;margin:auto;min-height:100vh;background:#1b2030}header,section{padding:16px 20px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}header{background:#202538}h1{font-size:19px;margin:0}h2{font-size:17px;margin:0 0 12px}.gold{color:#ffd27a}.muted{color:#bdc3d4}canvas{width:100%;display:block;image-rendering:pixelated;background:#31384c}.scene{position:relative}.stage{position:absolute;left:15px;top:14px;background:#171b29e8;border:1px solid #727993;padding:8px 12px;border-radius:8px}.stage strong{display:block}.stage small{color:#f9c886}.combat{background:#282e43}.bars{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}progress{display:block;width:100%;height:9px;margin-top:5px;accent-color:#65c5ac}progress.enemy{accent-color:#f18874}button{cursor:pointer;background:#ffbd64;color:#24182b;border:0;border-radius:8px;padding:11px 14px;font:inherit;font-weight:800}button.secondary{background:#414b68;color:#fff4e7}button:disabled{opacity:.48;cursor:default}button:focus-visible{outline:2px solid white;outline-offset:2px}.forge{border-bottom:1px solid #39415a}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.slot,.loot{background:#2a3045;border:1px solid #454e6a;border-radius:9px;padding:10px}.slot span,.slot strong{display:block}.slot strong{margin:5px 0;overflow-wrap:anywhere}.loot{margin-top:12px}.loot[hidden]{display:none}#notice{min-height:1.5em;margin:10px 0 0}.hint{margin:0}.items{padding-bottom:25px}small{font-size:12px}
+</style>
+<main>
+<header><h1>잿불 대장간</h1><strong class="gold" id="coins"></strong></header>
+<div class="scene"><canvas id="field" width="320" height="154" aria-label="잿빛 고개에서 진행되는 자동 전투"></canvas><div class="stage"><strong id="stage"></strong><small id="wave"></small></div></div>
+<section class="combat">
+<div class="row"><span id="attack"></span><button class="secondary" id="pause" type="button">일시정지</button></div>
+<div class="bars"><div><small id="health"></small><progress id="hp"></progress></div><div><small id="enemyHealth"></small><progress id="ehp" class="enemy"></progress></div></div>
+</section>
+<section class="forge">
+<div class="row"><h2>대장간</h2><small class="gold" id="level"></small></div>
+<p class="muted hint">전투에서 얻은 골드로 장비를 제작하세요.</p>
+<div class="buttons"><button id="forge" type="button"></button><button id="upgrade" class="secondary" type="button"></button></div>
+<div class="loot" id="loot" hidden><div class="row"><strong id="lootName"></strong><small id="comparison"></small></div>
+<div class="buttons"><button id="equip" type="button">장착</button><button id="sell" class="secondary" type="button"></button></div></div>
+<p class="muted" id="notice" role="status"></p>
+</section>
+<section class="items"><h2>장착 장비</h2><div class="slots" id="slots"></div></section>
+</main>
+<script>
+const byId = id => document.getElementById(id)
+const storageKey = 'ember-forge-v1'
+const fresh = () => ({ coins: 90, stage: 1, wave: 0, level: 1, gear: [null,null,null], loot: null })
+let state = fresh()
+try { const saved = localStorage.getItem(storageKey); if (saved) state = JSON.parse(saved) } catch {}
+function save() { try { localStorage.setItem(storageKey, JSON.stringify(state)) } catch {} }
+const types = ['무기','갑옷','부적']
+const names = ['잿불 망치','흑철 흉갑','황혼 부적']
+const grades = ['일반','희귀','영웅','전설']
+const colors = ['#e1e5f0','#84d2ff','#dea9ff','#ffd27a']
+const power = index => state.gear[index]?.power || 0
+const maxHp = () => 42 + power(1)*5
+const attack = () => 8 + power(0) + power(2)
+const boss = () => state.wave === 2
+const enemyMax = () => 13 + state.stage*4 + state.wave*3 + (boss() ? 12 : 0)
+const forgePrice = () => 25 + (state.level - 1)*7
+const upgradePrice = () => state.level*80
+const salePrice = () => 9 + state.loot.grade*4 + state.level
+let hp = maxHp()
+let enemy = enemyMax()
+let paused = false
+let cooldown = 0
+let strike = 0
+function say(message) { byId('notice').textContent = message }
+function render() {
+  byId('coins').textContent = state.coins + ' G'
+  byId('stage').textContent = '잿빛 고개 · ' + state.stage
+  byId('wave').textContent = (state.wave+1) + ' / 3' + (boss() ? ' · 수문장' : '')
+  byId('attack').textContent = '공격력 ' + attack()
+  byId('health').textContent = '체력 ' + hp + ' / ' + maxHp()
+  byId('enemyHealth').textContent = (boss() ? '수문장 ' : '암석 정령 ') + enemy + ' / ' + enemyMax()
+  byId('hp').max = maxHp(); byId('hp').value = hp
+  byId('ehp').max = enemyMax(); byId('ehp').value = enemy
+  byId('pause').textContent = paused ? '전투 재개' : '일시정지'
+  byId('level').textContent = '제작 Lv. ' + state.level
+  byId('forge').textContent = '장비 제작 · ' + forgePrice() + ' G'
+  byId('forge').disabled = Boolean(state.loot) || state.coins < forgePrice()
+  byId('upgrade').textContent = '제작 레벨 업 · ' + upgradePrice() + ' G'
+  byId('upgrade').disabled = Boolean(state.loot) || state.coins < upgradePrice()
+  const item = state.loot
+  byId('loot').hidden = !item
+  if (item) {
+    const delta = item.power - power(item.type)
+    byId('lootName').textContent = grades[item.grade] + ' ' + names[item.type]
+    byId('lootName').style.color = colors[item.grade]
+    const stat = item.type === 1 ? '체력' : '공격력'
+    const multiplier = item.type === 1 ? 5 : 1
+    byId('comparison').textContent = stat + ' +' + item.power*multiplier + ' (' + (delta >= 0 ? '+' : '') + delta*multiplier + ')'
+    byId('sell').textContent = '판매 · ' + salePrice() + ' G'
+  }
+  byId('slots').replaceChildren(...types.map((type,index) => {
+    const slot = document.createElement('div')
+    slot.className = 'slot'
+    const label = document.createElement('small')
+    label.className = 'muted'
+    label.textContent = type
+    const name = document.createElement('strong')
+    const gear = state.gear[index]
+    name.textContent = gear ? names[index] : '비어 있음'
+    if (gear) name.style.color = colors[gear.grade]
+    slot.append(label,name)
+    return slot
+  }))
+}
+function changed() { save(); render() }
+byId('pause').onclick = () => { paused = !paused; render() }
+byId('forge').onclick = () => {
+  if (state.loot || state.coins < forgePrice()) return
+  state.coins -= forgePrice()
+  const roll = Math.random()
+  const bonus = Math.min(.12,(state.level-1)*.012)
+  const grade = roll < .025+bonus/3 ? 3 : roll < .11+bonus ? 2 : roll < .38+bonus ? 1 : 0
+  state.loot = { type: Math.floor(Math.random()*3), grade, power: state.level*2+grade*3+Math.floor(Math.random()*3) }
+  say('장비를 제작했습니다.')
+  changed()
+}
+byId('upgrade').onclick = () => {
+  if (state.loot || state.coins < upgradePrice()) return
+  state.coins -= upgradePrice()
+  state.level++
+  say('제작 레벨이 올라 장비의 기본 능력치가 높아졌습니다.')
+  changed()
+}
+byId('equip').onclick = () => {
+  if (!state.loot) return
+  const oldMax = maxHp()
+  const {type} = state.loot
+  if (state.gear[type]) state.coins += 5 + state.gear[type].grade*4
+  state.gear[type] = state.loot
+  state.loot = null
+  if (hp > 0) hp = Math.max(1,Math.min(maxHp(),hp+maxHp()-oldMax))
+  say('장비를 장착했습니다. 교체한 장비는 골드로 정산됩니다.')
+  changed()
+}
+byId('sell').onclick = () => {
+  if (!state.loot) return
+  state.coins += salePrice()
+  state.loot = null
+  say('장비를 판매했습니다.')
+  changed()
+}
+function tick() {
+  if (paused) return
+  if (cooldown > 0) {
+    cooldown--
+    if (!cooldown) { hp = maxHp(); enemy = enemyMax(); say('다시 전투를 시작합니다.') }
+    render()
+    return
+  }
+  strike = performance.now()
+  enemy = Math.max(0,enemy-attack())
+  if (!enemy) {
+    const reward = (boss() ? 25 : 12) + Math.floor(state.stage/2)
+    state.coins += reward
+    if (boss()) { state.stage++; state.wave = 0; hp = maxHp() }
+    else { state.wave++; hp = Math.min(maxHp(),hp+5) }
+    enemy = enemyMax()
+    changed()
+    return
+  }
+  hp = Math.max(0,hp-(boss() ? 4 : 2)-Math.floor(state.stage/3))
+  if (!hp) { cooldown = 3; say('쓰러졌습니다. 잠시 뒤 이 전투에 다시 도전합니다.') }
+  render()
+}
+const ctx = byId('field').getContext('2d')
+function rect(x,y,w,h,color) { ctx.fillStyle = color; ctx.fillRect(x,y,w,h) }
+function ridge(points,color) {
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.moveTo(0,154)
+  for (const [x,y] of points) ctx.lineTo(x,y)
+  ctx.lineTo(320,154)
+  ctx.fill()
+}
+function paint(time) {
+  rect(0,0,320,154,'#3c385e')
+  rect(240,14,27,27,'#ffc681')
+  ridge([[0,66],[50,41],[94,67],[145,39],[193,65],[243,47],[320,64]],'#585171')
+  ridge([[0,82],[35,65],[86,83],[126,69],[176,86],[220,66],[278,86],[320,72]],'#34374e')
+  rect(0,102,320,52,'#242c3e')
+  rect(0,119,320,3,'#9b655b')
+  rect(0,122,320,17,'#644c51')
+  for (let i=0;i<17;i++) {
+    const x = (i*61)%320
+    const y = 123+(i*7)%22
+    rect(x,y,7+i%4,2,i%2 ? '#ba795d' : '#38374b')
+  }
+  const hit = !paused && strike > 0 && time-strike < 200
+  const x = hit ? 111 : 103
+  rect(x-7,122,41,4,'#423747')
+  if (hp) {
+    rect(x,105,7,16,'#bd765b')
+    rect(x+7,90,18,10,'#eec095')
+    rect(x+6,86,19,6,'#c2cadd')
+    rect(x+10,90,18,4,'#8598b8')
+    rect(x+22,94,3,3,'#372c43')
+    rect(x+7,100,20,14,'#4c89a9')
+    rect(x+11,114,6,9,'#222a3d')
+    rect(x+22,114,6,9,'#222a3d')
+    rect(x+28,99,4,17,'#b88765')
+    rect(x+25,94,13,8,state.gear[0] ? colors[state.gear[0].grade] : '#d4d4dd')
+  }
+  const bob = !paused && Math.floor(time/390)%2 ? 2 : 0
+  const size = boss() ? 8 : 0
+  rect(195,122,43+size,4,'#423747')
+  rect(203-size,100-size+bob,30+size,18+size,hit?'#ffab83':'#746b93')
+  rect(208-size,95-size+bob,18+size,7,'#a59ab7')
+  rect(206-size,104+bob,4,4,'#ffd27a')
+  rect(214,104+bob,4,4,'#ffd27a')
+  rect(198-size,113+bob,14+size,7,'#504e70')
+  rect(223,113+bob,14,7,'#504e70')
+  if (hit && hp) { rect(148,100,44,2,'#ffd27a'); rect(167,96,21,2,'#f48b65') }
+  requestAnimationFrame(paint)
+}
+render()
+requestAnimationFrame(paint)
+setInterval(tick,850)
+</script>
+</html>
