@@ -1,31 +1,16 @@
 <!doctype html>
 <html lang="ko">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>잿불 대장간</title>
-<link rel="stylesheet" href="./styles/game.css">
-<main>
-<header><h1>잿불 대장간</h1><strong class="gold" id="coins"></strong></header>
-<div class="scene"><canvas id="field" width="480" height="350" aria-label="잿빛 고개에서 진행되는 자동 전투"></canvas><div class="stage"><strong id="stage"></strong><small id="wave"></small></div></div>
-<section class="combat">
-<div class="row"><span id="attack"></span><button class="secondary" id="pause" type="button">일시정지</button></div>
-<div class="bars"><div><small id="health"></small><progress id="hp"></progress></div><div><small id="enemyHealth"></small><progress id="ehp" class="enemy"></progress></div></div>
-</section>
-<section class="forge">
-<div class="row"><h2>대장간</h2><small class="gold" id="level"></small></div>
-<p class="muted hint">전투에서 얻은 골드로 장비를 제작하세요.</p>
-<div class="buttons"><button id="forge" type="button"></button><button id="upgrade" class="secondary" type="button"></button></div>
-<div class="loot" id="loot" role="dialog" aria-modal="true" aria-label="제작한 장비" hidden><div class="itemIcon" id="itemIcon"></div><div class="row"><strong id="lootName"></strong><small id="comparison"></small></div>
-<div class="buttons"><button id="equip" type="button">장착</button><button id="sell" class="secondary" type="button"></button></div></div>
-<p class="muted" id="notice" role="status"></p>
-</section>
-<section class="items"><h2>장착 장비</h2><div class="slots" id="slots"></div></section>
-<section id="panel" hidden></section><nav id="navigation" aria-label="게임 메뉴"></nav></main>
-<script defer src="./src/state.js"></script>
-<script defer src="./src/interface.js"></script>
-<script defer src="./src/forge.js"></script>
-<script defer src="./src/combat.js"></script>
-<script defer src="./src/battlefield.js"></script>
-<script defer src="./src/growth.js"></script>
-<script defer src="./src/main.js"></script>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#151924" />
+    <title>시대의 모루 | Epoch Forge</title>
+  </head>
+  <body style="margin: 0; background: #10131b">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

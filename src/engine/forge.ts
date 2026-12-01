@@ -1,0 +1,95 @@
+import { mult, odds, zero } from "../data/gameData.ts";
+import { cp, evolve, stats, upgradeCost } from "./world.ts";
+import type { World, Item, Stats } from "../types/game.ts";
+export const sale = (item: Item) =>
+  Math.ceil(8 * mult[item.grade] * item.level);
+function roll(g: World): Item {
+  let pick = Math.random(),
+    grade = 0;
+  const weights = odds(g.level);
+  while (grade < 8 && pick > weights[grade]) pick -= weights[grade++];
+  if (g.forged === 7) grade = Math.max(3, grade);
+  const slot = Math.floor(Math.random() * 8),
+    base = 10 * 1.22 ** g.level * mult[grade] * (0.9 + 0.2 * Math.random());
+  const s = zero();
+  s.atk = Math.round(base * (slot === 0 ? 1 : 0.32));
+  s.hp = Math.round(base * (slot === 2 ? 6 : 2));
+  s.def = Math.round(base * (slot === 5 ? 0.8 : 0.2));
+  const options: (keyof Stats)[] = [
+    "crit",
+    "critDmg",
+    "speed",
+    "drain",
+    "dodge",
+    "skill",
+  ];
+  for (
+    let i = 0;
+    i < (grade >= 6 ? 3 : grade >= 4 ? 2 : grade >= 2 ? 1 : 0);
+    i++
+  ) {
+    const k = options.splice(Math.floor(Math.random() * options.length), 1)[0];
+    s[k] = (0.01 + 0.005 * grade) * (["critDmg", "skill"].includes(k) ? 3 : 1);
+  }
+  return { slot, grade, level: g.level, era: g.era, stats: s };
+}
+function sell(g: World, item: Item) {
+  g.gold += sale(item);
+  g.xp += 2 + item.grade * 2;
+}
+export function forge(g: World, auto = false) {
+  if (g.loot.length || g.hammers < 1) return;
+  g.hammers--;
+  g.forged++;
+  g.serial++;
+  for (
+    let i = 0, n = Math.random() < 0.05 * g.research[2] ? 2 : 1;
+    i < n;
+    i++
+  ) {
+    const item = roll(g),
+      delta = cp(stats(g, item)) - cp(stats(g));
+    if (
+      auto &&
+      item.grade < g.filter &&
+      delta <= 0 &&
+      (!g.filterDrop || delta < 0)
+    )
+      sell(g, item);
+    else {
+      g.loot.push(item);
+      g.auto = false;
+    }
+  }
+}
+export function resolveLoot(g: World, equip: boolean) {
+  const item = g.loot.shift();
+  if (!item) return;
+  if (equip) {
+    const old = g.gear[item.slot],
+      hp = stats(g).hp;
+    if (old) sell(g, old);
+    g.gear[item.slot] = item;
+    g.fight.hp = Math.max(
+      1,
+      Math.min(stats(g).hp, g.fight.hp + stats(g).hp - hp),
+    );
+  } else sell(g, item);
+}
+export function improve(g: World, now: number) {
+  if (g.forgeEnd) {
+    if (g.gems < 25) return;
+    g.gems -= 25;
+    g.forgeEnd = 0;
+    g.level++;
+  } else {
+    const price = upgradeCost(g);
+    if (g.gold < price || g.level >= 500) return;
+    g.gold -= price;
+    if (g.level >= 5)
+      g.forgeEnd =
+        now + Math.ceil((g.level - 4) * 15 * (1 - 0.05 * g.research[4])) * 1000;
+    else g.level++;
+  }
+  evolve(g);
+}
