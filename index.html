@@ -5,10 +5,15 @@
 <title>잿불 대장간</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10131c;color:#faf1de;font:15px system-ui,sans-serif}main{max-width:560px;margin:auto;min-height:100vh;background:#1b2030}header,section{padding:16px 20px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}header{background:#202538}h1{font-size:19px;margin:0}h2{font-size:17px;margin:0 0 12px}.gold{color:#ffd27a}.muted{color:#bdc3d4}canvas{width:100%;display:block;image-rendering:pixelated;background:#31384c}.scene{position:relative}.stage{position:absolute;left:15px;top:14px;background:#171b29e8;border:1px solid #727993;padding:8px 12px;border-radius:8px}.stage strong{display:block}.stage small{color:#f9c886}.combat{background:#282e43}.bars{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}progress{display:block;width:100%;height:9px;margin-top:5px;accent-color:#65c5ac}progress.enemy{accent-color:#f18874}button{cursor:pointer;background:#ffbd64;color:#24182b;border:0;border-radius:8px;padding:11px 14px;font:inherit;font-weight:800}button.secondary{background:#414b68;color:#fff4e7}button:disabled{opacity:.48;cursor:default}button:focus-visible{outline:2px solid white;outline-offset:2px}.forge{border-bottom:1px solid #39415a}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.slot,.loot{background:#2a3045;border:1px solid #454e6a;border-radius:9px;padding:10px}.slot span,.slot strong{display:block}.slot strong{margin:5px 0;overflow-wrap:anywhere}.loot{margin-top:12px}.loot[hidden]{display:none}#notice{min-height:1.5em;margin:10px 0 0}.hint{margin:0}.items{padding-bottom:25px}small{font-size:12px}
+
+.scene{background:#8dd3b9}.stage{top:12px;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}.stage small{letter-spacing:1px}
+#field{height:clamp(280px,45svh,480px);image-rendering:auto}
+#loot:not([hidden]){position:fixed;z-index:5;top:50%;left:50%;transform:translate(-50%,-50%);width:min(320px,86vw);margin:0;padding:24px;background:#fff1cf;color:#33272a;border:3px solid #67513f;box-shadow:0 0 0 150vmax #17182b88;text-align:center}
+#loot .row{display:grid;justify-content:center}#loot .buttons{justify-content:center}.itemIcon{font-size:36px}
 </style>
 <main>
 <header><h1>잿불 대장간</h1><strong class="gold" id="coins"></strong></header>
-<div class="scene"><canvas id="field" width="320" height="154" aria-label="잿빛 고개에서 진행되는 자동 전투"></canvas><div class="stage"><strong id="stage"></strong><small id="wave"></small></div></div>
+<div class="scene"><canvas id="field" width="480" height="350" aria-label="잿빛 고개에서 진행되는 자동 전투"></canvas><div class="stage"><strong id="stage"></strong><small id="wave"></small></div></div>
 <section class="combat">
 <div class="row"><span id="attack"></span><button class="secondary" id="pause" type="button">일시정지</button></div>
 <div class="bars"><div><small id="health"></small><progress id="hp"></progress></div><div><small id="enemyHealth"></small><progress id="ehp" class="enemy"></progress></div></div>
@@ -17,7 +22,7 @@
 <div class="row"><h2>대장간</h2><small class="gold" id="level"></small></div>
 <p class="muted hint">전투에서 얻은 골드로 장비를 제작하세요.</p>
 <div class="buttons"><button id="forge" type="button"></button><button id="upgrade" class="secondary" type="button"></button></div>
-<div class="loot" id="loot" hidden><div class="row"><strong id="lootName"></strong><small id="comparison"></small></div>
+<div class="loot" id="loot" role="dialog" aria-modal="true" aria-label="제작한 장비" hidden><div class="itemIcon" id="itemIcon"></div><div class="row"><strong id="lootName"></strong><small id="comparison"></small></div>
 <div class="buttons"><button id="equip" type="button">장착</button><button id="sell" class="secondary" type="button"></button></div></div>
 <p class="muted" id="notice" role="status"></p>
 </section>
@@ -46,7 +51,8 @@ let hp = maxHp()
 let enemy = enemyMax()
 let paused = false
 let cooldown = 0
-let strike = 0
+let strike = -2000
+let advance = -2000
 function say(message) { byId('notice').textContent = message }
 function render() {
   byId('coins').textContent = state.coins + ' G'
@@ -68,7 +74,8 @@ function render() {
   if (item) {
     const delta = item.power - power(item.type)
     byId('lootName').textContent = grades[item.grade] + ' ' + names[item.type]
-    byId('lootName').style.color = colors[item.grade]
+    byId('itemIcon').textContent = ['⚒️','🛡️','🔮'][item.type]
+    byId('lootName').style.color = ['#554a40','#196c98','#804697','#956815'][item.grade]
     const stat = item.type === 1 ? '체력' : '공격력'
     const multiplier = item.type === 1 ? 5 : 1
     byId('comparison').textContent = stat + ' +' + item.power*multiplier + ' (' + (delta >= 0 ? '+' : '') + delta*multiplier + ')'
@@ -136,6 +143,7 @@ function tick() {
   strike = performance.now()
   enemy = Math.max(0,enemy-attack())
   if (!enemy) {
+    advance = performance.now()
     const reward = (boss() ? 25 : 12) + Math.floor(state.stage/2)
     state.coins += reward
     if (boss()) { state.stage++; state.wave = 0; hp = maxHp() }
@@ -159,20 +167,46 @@ function ridge(points,color) {
   ctx.fill()
 }
 function paint(time) {
-  rect(0,0,320,154,'#3c385e')
-  rect(240,14,27,27,'#ffc681')
-  ridge([[0,66],[50,41],[94,67],[145,39],[193,65],[243,47],[320,64]],'#585171')
-  ridge([[0,82],[35,65],[86,83],[126,69],[176,86],[220,66],[278,86],[320,72]],'#34374e')
-  rect(0,102,320,52,'#242c3e')
-  rect(0,119,320,3,'#9b655b')
-  rect(0,122,320,17,'#644c51')
-  for (let i=0;i<17;i++) {
-    const x = (i*61)%320
-    const y = 123+(i*7)%22
-    rect(x,y,7+i%4,2,i%2 ? '#ba795d' : '#38374b')
+  if (paused) { requestAnimationFrame(paint); return }
+  ctx.setTransform(1.5,0,0,1.5,0,0)
+  const walk = Math.max(0,1-(time-advance)/750)
+  const offset = ((state.stage*3+state.wave-walk)*42)%96
+  rect(0,0,320,234,'#9bdeca')
+  rect(0,35,320,199,'#85c9a1')
+  rect(0,73,320,161,'#72b892')
+  function oval(x,y,rx,ry,color) {
+    ctx.fillStyle=color
+    ctx.beginPath()
+    ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2)
+    ctx.fill()
   }
+  function grove(x,y) {
+    oval(x+3,y+4,17,4,'#60a584')
+    rect(x-2,y-12,5,17,'#815638')
+    for (const [dx,dy,r] of [[-7,-14,9],[7,-15,9],[0,-23,10]]) {
+      oval(x+dx,y+dy,r,r,'#437d63')
+      oval(x+dx,y+dy-2,r-1,r-1,'#a6cc74')
+    }
+  }
+  for(let i=0;i<6;i++) {
+    const x=i*96-offset
+    grove(x,72+(i%2)*9)
+    grove(x+25,211+(i%2)*12)
+    oval(x+49,92,7,3,'#699c86')
+    oval(x+49,90,5,3,'#c5d1b8')
+  }
+  ctx.fillStyle='#b58056'
+  ctx.beginPath()
+  ctx.moveTo(0,106); ctx.bezierCurveTo(85,94,216,120,320,103)
+  ctx.lineTo(320,160); ctx.bezierCurveTo(215,179,94,147,0,164); ctx.fill()
+  ctx.fillStyle='#e9bb82'
+  ctx.beginPath()
+  ctx.moveTo(0,109); ctx.bezierCurveTo(85,97,216,123,320,106)
+  ctx.lineTo(320,157); ctx.bezierCurveTo(215,176,94,144,0,161); ctx.fill()
+  for(let i=0;i<12;i++) rect(i*36-offset,151+i%3,3,1,'#cfa375')
+  ctx.translate(0,18)
   const hit = !paused && strike > 0 && time-strike < 200
-  const x = hit ? 111 : 103
+  const x = hit ? 120 : 100 + Math.sin(walk*18)*3
   rect(x-7,122,41,4,'#423747')
   if (hp) {
     rect(x,105,7,16,'#bd765b')
@@ -187,6 +221,7 @@ function paint(time) {
     rect(x+25,94,13,8,state.gear[0] ? colors[state.gear[0].grade] : '#d4d4dd')
   }
   const bob = !paused && Math.floor(time/390)%2 ? 2 : 0
+  ctx.translate(walk*125,0)
   const size = boss() ? 8 : 0
   rect(195,122,43+size,4,'#423747')
   rect(203-size,100-size+bob,30+size,18+size,hit?'#ffab83':'#746b93')
@@ -195,7 +230,7 @@ function paint(time) {
   rect(214,104+bob,4,4,'#ffd27a')
   rect(198-size,113+bob,14+size,7,'#504e70')
   rect(223,113+bob,14,7,'#504e70')
-  if (hit && hp) { rect(148,100,44,2,'#ffd27a'); rect(167,96,21,2,'#f48b65') }
+  if (!walk && hit && hp) { rect(148,100,44,2,'#ffd27a'); rect(167,96,21,2,'#f48b65') }
   requestAnimationFrame(paint)
 }
 render()
