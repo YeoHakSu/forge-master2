@@ -5,6 +5,7 @@ import {
   materials,
   grades,
   slots,
+  forgeGate,
 } from "../data/gameData.ts";
 import { cp, evolve, stats, upgradeCost } from "./world.ts";
 import { PITY, discover } from "./legacy.ts";
@@ -50,8 +51,10 @@ function sell(g: World, item: Item) {
   g.gold += sale(item);
   g.xp += 2 + item.grade * 2;
 }
-export function forge(g: World, auto = false) {
+export function forge(g: World, auto = false, archiveEra?: number) {
   if (g.loot.length || g.hammers < 1) return;
+  if (archiveEra !== undefined && (auto || !Number.isInteger(archiveEra) || archiveEra < 0 || archiveEra >= g.era)) return;
+  const source = archiveEra === undefined ? g : {...g,era:archiveEra,level:Math.min(g.level,forgeGate[archiveEra+1])};
   g.hammers--;
   g.forged++;
   g.serial++;
@@ -62,7 +65,8 @@ export function forge(g: World, auto = false) {
     i < n;
     i++
   ) {
-    const item = roll(g, Math.random, g.legacy?.pity === PITY && !legendary ? 4 : 0);
+    source.forged = g.forged;
+    const item = roll(source, Math.random, g.legacy?.pity === PITY && !legendary ? 4 : 0);
     legendary ||= item.grade >= 4;
     discover(g,item);
     // Daily challenges retain their original deterministic roll; campaign only.
@@ -84,8 +88,8 @@ export function forge(g: World, auto = false) {
         ...(g.recent || []),
       ].slice(0, 4);
     }
-    const firstEra = g.eraDrop !== g.era + 1;
-    g.eraDrop = g.era + 1;
+    const firstEra = archiveEra === undefined && g.eraDrop !== g.era + 1;
+    if (archiveEra === undefined) g.eraDrop = g.era + 1;
     if(auto && g.autoEquip && !g.loot.length && !firstEra && item.grade < g.filter && delta > 0 && !bonusKeys.some(k=>(old?.stats[k]||0)>item.stats[k])) {
       g.loot.push(item);resolveLoot(g,true);continue;
     }

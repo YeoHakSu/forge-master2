@@ -132,11 +132,11 @@ export function useEngineProvider() {
       last = now;
       ensureLegacy(g,now);
       tick(g, Math.max(0, dt), now);
-      recordProgress(g);
       soundEvents(g, serial, lvl);
       if (hit !== g.fight.hit.id)
         play(g.fight.hit.kind === "skill" ? "skill" : "hit", g.mute);
       if (now - lastSave >= 5000) {
+        recordProgress(g);
         save();
         lastSave = now;
       }

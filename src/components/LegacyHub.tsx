@@ -4,6 +4,7 @@ import { Dialog } from "./Controls";
 import { useGameEngine } from "../hooks/useGameEngine";
 import { albumBonus, claimDaily, claimDailyChest, claimLogin, claimMilestone, claimWeekly, dailyGoals, milestones } from "../engine/legacy";
 import { eras, grades, colors, slots, eraGate, forgeGate } from "../data/gameData";
+import { forge } from "../engine/forge";
 import { cp, stats } from "../engine/world";
 import { num } from "../utils/format";
 import Ranking from "./Ranking";
@@ -13,7 +14,8 @@ function available(g:ReturnType<typeof useGameEngine>["game"]) {
 }
 export function LegacyButton({open}:{open:()=>void}){
  const {game:g}=useGameEngine();const l=g.legacy;const n=available(g);
- return <button className="legacyEntry" onClick={open}><Trophy size={17}/><span><b>성장 기록</b><small>도감 {l?.album.length||0}/576 · 최고 CP {num(l?.bestCP||0)}</small></span><strong>{n?"보상 "+n+"개":"도감 · 랭킹"}</strong></button>;
+ const next=milestones.filter(m=>!l?.milestones.includes(m.id)&&m.value(g)<m.target).sort((a,b)=>b.value(g)/b.target-a.value(g)/a.target)[0];
+ return <button className="legacyEntry" onClick={open}><Trophy size={17}/><span><b>성장 기록</b><small>도감 {l?.album.length||0}/576 · 최고 CP {num(l?.bestCP||0)}</small></span><strong>{n?"보상 "+n+"개":next?next.name+" "+Math.floor(next.value(g)/next.target*100)+"%":"도감 · 랭킹"}</strong></button>;
 }
 export function LegacyHub({close}:{close:()=>void}){
  const {game:g,change}=useGameEngine();const l=g.legacy!;
@@ -31,8 +33,10 @@ export function LegacyHub({close}:{close:()=>void}){
  <article><div><b>주간 보급 · 출석 {Math.min(l.weekDays,3)}/3일</b><progress value={Math.min(l.weekDays,3)} max={3}/><small>200젬 · 소환권 5장 · 펫 알 1개</small></div><button disabled={l.weeklyClaim||l.weekDays<3} onClick={()=>change(claimWeekly,"level")}>{l.weeklyClaim?"완료":"받기"}</button></article>
  <small>매일 한국 시간 0시, 매주 월요일 갱신 · 놓친 날에도 기존 기록은 유지됩니다.</small>
  </div>}
- {tab===1&&<><div className="legacyHero"><BookOpen size={20}/><b>{l.album.length}/576 수집 · 영구 공격/체력 +{Math.round(albumBonus(g)*100)}%</b><progress value={l.album.length%8} max={8}/><small>다음 영구 보너스까지 {8-l.album.length%8}개 · 판매해도 기록 유지</small></div>
+ {tab===1&&<><div className="legacyHero"><BookOpen size={20}/><b>{l.album.length}/576 수집 · 영구 공격/체력 +{Math.round(albumBonus(g)*100)}%</b><progress value={l.album.length%8} max={8}/><small>{l.album.length===576?"도감 완성":"다음 영구 보너스까지 "+(8-l.album.length%8)+"개"} · 판매해도 기록 유지</small></div>
  <label>시대 <select value={era} onChange={e=>setEra(+e.target.value)}>{eras.map((e,i)=><option key={e} value={i}>{e}</option>)}</select></label>
+ {era<g.era&&<button className="wide" disabled={!g.hammers||!!g.loot.length} onClick={()=>{change(x=>forge(x,false,era));close()}}>과거 시대 장비 단조 · 망치 1개</button>}
+ {era>g.era&&<p className="hint">해당 시대로 진화하면 수집할 수 있습니다.</p>}
  <div className="albumGrid"><span/>{grades.map((v,i)=><small style={{color:colors[i]}} key={v}>{v}</small>)}{slots.map((slot,s)=><div className="albumRow" key={slot}><small>{slot}</small>{grades.map((v,i)=>{const found=l.album.includes(era*72+s*9+i);return <span key={v} className={found?"found":""} style={found?{color:colors[i],borderColor:colors[i]}:{}} title={slot+" "+v+(found?" 수집 완료":" 미발견")}>{found?"◆":"·"}</span>})}</div>)}</div>
  <small>업데이트 이전 장비는 현재 장착·대기 중인 장비부터 등록됩니다.</small></>}
  {tab===2&&<div className="legacyList"><small>완료 {l.milestones.length}/{milestones.length}</small>{[...ready,...next].map(m=><article key={m.id}><Target size={18}/><div><b>{m.name} {num(m.target)}</b><progress max={m.target} value={Math.min(m.target,m.value(g))}/><small>{num(m.value(g))}/{num(m.target)} · {m.gems}젬</small></div><button disabled={m.value(g)<m.target} onClick={()=>change(x=>claimMilestone(x,m.id),"level")}>받기</button></article>)}{!ready.length&&!next.length&&<p>모든 성장 업적을 달성했습니다.</p>}</div>}
