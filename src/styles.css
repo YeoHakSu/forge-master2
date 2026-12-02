@@ -1342,3 +1342,201 @@ progress {
 .dailyPage .actions button {
   min-height: 44px;
 }
+
+/* Share the old workspace height between the battlefield and the forge. */
+.app.forgeView:not(.compact) > .scene {
+  flex-grow: 1;
+}
+.forgeHeadline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.forgeHeadline h1 {
+  font-size: 18px;
+  font-weight: 750;
+}
+.forgeHeadline small {
+  font-size: 11px;
+  color: #98a4b6;
+}
+.forgeHeadline button,
+.journalOpen {
+  font-size: 12px;
+  color: #b4c1d3;
+  padding: 6px;
+}
+.forgeHeadline b {
+  color: #edf1f6;
+}
+.forgeCore {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) minmax(126px, 1fr);
+  align-items: center;
+  column-gap: 12px;
+}
+.forgeCore .workbench {
+  display: block;
+  grid-row: span 2;
+  margin: 0;
+}
+.forgeCore .strike {
+  width: 100%;
+  height: 115px;
+}
+.forgeCore .anvilArt {
+  height: 77px;
+}
+.forgeCore .strike small {
+  display: none;
+}
+.forgeCore .tools {
+  border: 0;
+  align-self: end;
+  padding: 6px;
+}
+.forgeCore .upgrade {
+  align-self: start;
+  margin: 0;
+  padding: 7px;
+  gap: 5px;
+}
+.forgeCore .upgrade:disabled {
+  background: #252a33;
+  border-color: #3b424e;
+  color: #a5aeba;
+}
+.forgeCore .upgrade:not(:disabled) {
+  color: #abc8df;
+  background: #293442;
+  border-color: #44596d;
+}
+.forgeCore .strike strong {
+  background: #ffb451;
+  color: #251e17;
+  border-color: #ffc986;
+}
+.gearList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0;
+}
+.gearList .rack button {
+  justify-content: flex-start;
+  padding-inline: 12px;
+}
+.workspace aside:not(.hasLoot) .fieldDesk {
+  padding: 4px 8px;
+  background: transparent;
+  border: 0;
+}
+.workspace aside:not(.hasLoot) {
+  align-content: center;
+}
+.lootPanel {
+  padding: 8px 12px;
+  background: #242934;
+  border-color: #424b58;
+}
+.lootSummary {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  min-height: 36px;
+}
+.lootSummary b,
+.lootSummary small {
+  display: block;
+}
+.lootSummary small {
+  font-size: 10px;
+}
+.lootSummary em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: bold;
+}
+.lootPanel > .actions {
+  background: transparent;
+  margin: 3px 0 0;
+  padding: 0;
+}
+.lootPanel .actions button {
+  min-height: 36px;
+  padding: 5px 10px;
+}
+.lootPanel .primary {
+  color: #132825;
+  background: #90dfbc;
+  border-color: #a1e9cb;
+}
+.up {
+  color: #8de5b7;
+}
+.down {
+  color: #ff9b9d;
+}
+.guide:not(.ready) {
+  background: #242933;
+  border-color: #39414f;
+  color: #b8c3d4;
+}
+.guide:not(.ready) small,
+.guide:not(.ready) svg {
+  color: #96a4b7;
+}
+.guide.ready {
+  color: #ffe19a;
+  background: #42361e;
+}
+.eraPath {
+  justify-content: center;
+  padding: 2px;
+  min-height: 25px;
+  background: #20242d;
+}
+.eraPath strong {
+  color: #b8c6d7;
+}
+.eraPath dialog strong {
+  color: inherit;
+}
+.settings > a {
+  text-align: center;
+  padding: 9px;
+}
+.wallet span {
+  font-size: 11px;
+}
+.workspace aside.hasLoot {
+  max-height: 100%;
+}
+@media (min-width: 760px) {
+  .forgeCore .strike {
+    height: 133px;
+  }
+  .forgeCore .anvilArt {
+    height: 91px;
+  }
+  .workspace aside.hasLoot {
+    align-content: center;
+  }
+}
+nav button.active {
+  color: #a9d4e7;
+  background: linear-gradient(#44607838, transparent);
+}
+nav button.active:before {
+  background: #89bdd9;
+}
+.compact .fieldDesk dialog .dailyLink {
+  display: flex;
+}
+.lootSummary:focus-visible,
+.journalOpen:focus-visible {
+  outline: 2px solid #91c9e5;
+}

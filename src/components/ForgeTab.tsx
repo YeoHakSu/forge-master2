@@ -141,50 +141,44 @@ function details(item: Item, other?: Item | null) {
 }
 export function Loot() {
   const { game: g, change } = useGameEngine(),
-    x = g.loot[0];
+    x = g.loot[0],
+    [info, setInfo] = useState(false);
   if (!x) return null;
   const Icon = itemIcons[x.slot],
     d = cp(stats(g, x)) - cp(stats(g));
   return (
     <section className="lootPanel" aria-label="단조 결과">
-      <div
-        className={"lootHero rarity" + x.grade}
-        style={{ color: colors[x.grade] }}
+      <button
+        className="lootSummary"
+        aria-label="장비 상세 비교"
+        onClick={() => setInfo(true)}
       >
-        <Icon size={45} />
-        <small>
-          {grades[x.grade]} · Lv.{x.level}
-        </small>
-        <h2>
-          {materials[x.era]} {slots[x.slot]}
-        </h2>
-      </div>
-      <div className="statRow">
-        <b>전투력 변화</b>
+        <Icon size={24} style={{ color: colors[x.grade] }} />
+        <span>
+          <small style={{ color: colors[x.grade] }}>
+            {grades[x.grade]} · Lv.{x.level}
+          </small>
+          <b>
+            {materials[x.era]} {slots[x.slot]}
+          </b>
+        </span>
         <em className={d < 0 ? "down" : "up"}>
-          {d >= 0 ? "▲" : "▼"} {num(Math.abs(d))} ({d >= 0 ? "+" : ""}
-          {((d * 100) / Math.max(1, cp(stats(g)))).toFixed(1)}%)
+          {d < 0 ? "▼" : "▲"} {num(Math.abs(d))} CP
         </em>
-      </div>
-      <p className="compareBasics">
-        공격 {num(x.stats.atk)} · 체력 {num(x.stats.hp)} · 방어{" "}
-        {num(x.stats.def)}
-      </p>
-      <small>
-        {(Object.keys(x.stats) as (keyof Stats)[])
-          .filter(
-            (k) =>
-              !["hp", "atk", "def"].includes(k) &&
-              x.stats[k] &&
-              !g.gear[x.slot]?.stats[k],
-          )
-          .map((k) => "새 옵션 · " + statNames[k])
-          .join(" / ")}
-      </small>
-      <details key={g.serial + "-" + g.loot.length}>
-        <summary>세부 수치 비교</summary>
-        {details(x, g.gear[x.slot])}
-      </details>
+        <span aria-hidden="true">ⓘ</span>
+      </button>
+      {info && (
+        <Dialog title="장비 상세 비교" close={() => setInfo(false)}>
+          <h3>
+            {materials[x.era]} {slots[x.slot]}
+          </h3>
+          <p>
+            전투력 {num(cp(stats(g)))} → {num(cp(stats(g, x)))}
+          </p>
+          {details(x, g.gear[x.slot])}
+          <p>장착하면 교체한 장비는 자동 판매됩니다.</p>
+        </Dialog>
+      )}
       <div className="actions">
         <button onClick={() => change((s) => resolveLoot(s, false))}>
           판매 · {num(sale(x))} G
@@ -196,7 +190,6 @@ export function Loot() {
           장착하기
         </button>
       </div>
-      <small>교체한 장비는 자동 판매됩니다.</small>
     </section>
   );
 }
@@ -233,114 +226,106 @@ export default function ForgeTab() {
   const equipped = g.gear[slot];
   return (
     <>
-      <Title
-        over="THE FOUNDRY"
-        title="시대의 대장간"
-        side={<span className="lv">Lv. {g.level}</span>}
-      />
-      <div className="power">
-        <Zap size={20} />
-        <div>
-          <small>전투력</small>
-          <strong>{num(cp(s))}</strong>
-        </div>
-        <dl>
-          {[
-            ["공격", s.atk],
-            ["체력", s.hp],
-            ["방어", s.def],
-          ].map(([k, n]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{num(Number(n))}</dd>
+      <div className="forgeHeadline">
+        <h1>
+          대장간 <small>Lv. {g.level}</small>
+        </h1>
+        <button onClick={() => setModal("대장간 정보")}>
+          전투력 <b>{num(cp(s))}</b> ⓘ
+        </button>
+      </div>
+      <div className="forgeCore">
+        <div className="workbench">
+          <button
+            className={"strike " + (!g.forged ? "firstStrike" : "")}
+            aria-label="장비 단조"
+            disabled={!g.hammers || !!g.loot.length}
+            onClick={() => change((x) => forge(x))}
+          >
+            <div className="halo" />
+            <div key={g.serial} className={g.serial ? "struck" : ""}>
+              <AnvilArt era={g.era} />
             </div>
-          ))}
-        </dl>
-      </div>
-      <div className="workbench">
-        {rack(0)}
+            <strong>
+              <Hammer size={14} /> 망치질
+            </strong>
+            <small>망치 1개 소모</small>
+          </button>
+        </div>
+        <div className="tools">
+          <label>
+            <input
+              type="checkbox"
+              checked={g.auto || !!g.resumePending}
+              onChange={(e) =>
+                change((x) => {
+                  x.resumePending = false;
+                  x.auto = e.target.checked;
+                })
+              }
+            />{" "}
+            자동 단조
+          </label>
+        </div>
         <button
-          className={"strike " + (!g.forged ? "firstStrike" : "")}
-          aria-label="장비 단조"
-          disabled={!g.hammers || !!g.loot.length}
-          onClick={() => change((x) => forge(x))}
+          className="upgrade"
+          disabled={g.forgeEnd ? g.gems < 25 : g.gold < upgradeCost(g)}
+          onClick={() => change((x) => improve(x, Date.now()))}
         >
-          <div className="halo" />
-          <div key={g.serial} className={g.serial ? "struck" : ""}>
-            <AnvilArt era={g.era} />
-          </div>
-          <strong>
-            <Hammer size={14} /> 망치질
-          </strong>
-          <small>망치 1개 소모</small>
-        </button>
-        {rack(4)}
-      </div>
-      <div className="tools">
-        <label>
-          <input
-            type="checkbox"
-            checked={g.auto || !!g.resumePending}
-            onChange={(e) =>
-              change((x) => {
-                x.resumePending = false;
-                x.auto = e.target.checked;
-              })
-            }
-          />{" "}
-          자동 단조
-        </label>
-        <button onClick={() => setModal("필터 설정")}>
-          <SlidersHorizontal size={14} /> 필터
-        </button>
-        <button
-          onClick={() => {
-            setLv(g.level);
-            setModal("등급 확률");
-          }}
-        >
-          <ChartNoAxesColumnIncreasing size={14} /> 확률
-        </button>
-      </div>
-      <button
-        className="upgrade"
-        disabled={g.forgeEnd ? g.gems < 25 : g.gold < upgradeCost(g)}
-        onClick={() => change((x) => improve(x, Date.now()))}
-      >
-        <Anvil size={20} />
-        <span>
-          {g.forgeEnd
-            ? "증축 중 · " +
-              Math.max(0, Math.ceil((g.forgeEnd - Date.now()) / 1000)) +
-              "초"
-            : "대장간 업그레이드"}
-          <small>
+          <Anvil size={20} />
+          <span>
             {g.forgeEnd
-              ? "즉시 완료 · 25 젬"
-              : "Lv. " + g.level + " → " + (g.level + 1)}
-          </small>
-        </span>
-        {!g.forgeEnd && (
-          <b>
-            <Coins size={13} />
-            {num(upgradeCost(g))}
-          </b>
-        )}
-        <ChevronUp size={16} />
-      </button>
-      <p className="hint">
-        숙련 Lv.{1 + Math.floor(Math.sqrt(g.xp / 40))} · EXP {num(g.xp)}
-        {g.era < 7 &&
-          " · 다음 시대 " +
-            eras[g.era + 1] +
-            " : " +
-            eraGate[g.era + 1] +
-            "스테이지 돌파 / Lv." +
-            forgeGate[g.era + 1]}
-      </p>
+              ? "증축 중 · " +
+                Math.max(0, Math.ceil((g.forgeEnd - Date.now()) / 1000)) +
+                "초"
+              : "대장간 업그레이드"}
+            <small>
+              {g.forgeEnd
+                ? "즉시 완료 · 25 젬"
+                : "Lv. " + g.level + " → " + (g.level + 1)}
+            </small>
+          </span>
+          {!g.forgeEnd && (
+            <b>
+              <Coins size={13} />
+              {num(upgradeCost(g))}
+            </b>
+          )}
+          <ChevronUp size={16} />
+        </button>
+      </div>
       {modal && (
         <Dialog title={modal} close={() => setModal("")}>
-          {modal === "필터 설정" ? (
+          {modal === "대장간 정보" ? (
+            <>
+              <div className="statRow">
+                <b>공격 {num(s.atk)}</b>
+                <b>체력 {num(s.hp)}</b>
+                <b>방어 {num(s.def)}</b>
+              </div>
+              <p>
+                숙련 Lv.{1 + Math.floor(Math.sqrt(g.xp / 40))} · EXP {num(g.xp)}
+              </p>
+              <h3>장착 장비</h3>
+              <div className="gearList">
+                {rack(0)}
+                {rack(4)}
+              </div>
+              <div className="actions">
+                <button onClick={() => setModal("필터 설정")}>
+                  자동 단조 필터
+                </button>
+                <button
+                  onClick={() => {
+                    setLv(g.level);
+                    setModal("등급 확률");
+                  }}
+                >
+                  등급 확률
+                </button>
+              </div>
+            </>
+          ) : modal === "필터 설정" ? (
             <>
               <label>
                 보호할 최소 등급{" "}

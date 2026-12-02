@@ -210,6 +210,10 @@ function landscape(
     );
   }
   c.restore();
+  const actorScale = Math.min(1, width / 480);
+  c.translate(0, 145 * (1 - actorScale));
+  c.scale(actorScale, actorScale);
+  width /= actorScale;
   const offset = (width - 480) / 2;
   c.translate(offset, 0);
   if (g.era >= 1) {

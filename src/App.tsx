@@ -19,8 +19,6 @@ import {
   PawPrint,
   Settings2,
   Sparkles,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { useGameEngine } from "./hooks/useGameEngine";
 import BattleScene from "./components/BattleScene";
@@ -35,8 +33,16 @@ import { eras, quests, groups, prereq } from "./data/gameData";
 import { num } from "./utils/format";
 import type { Tab } from "./types/game";
 const tabs: Tab[] = ["대장간", "스킬/펫", "연구", "던전/리그", "소환/상점"];
-const navIcons = [Anvil, PawPrint, Atom, Castle, Sparkles];
-function Settings({ close }: { close: () => void }) {
+
+function Settings({
+  close,
+  compact,
+  toggle,
+}: {
+  close: () => void;
+  compact: boolean;
+  toggle: () => void;
+}) {
   const { game: g, change, save, reset, restore, exportSave } = useGameEngine(),
     file = useRef<HTMLInputElement>(null),
     [message, set] = useState(""),
@@ -44,6 +50,10 @@ function Settings({ close }: { close: () => void }) {
   return (
     <Dialog title="게임 설정" close={close}>
       <div className="settings">
+        <a href="/?daily=today">오늘의 도전 ↗</a>
+        <button onClick={toggle}>
+          {compact ? "기본 보기" : "작은 창 모드"}
+        </button>
         <button
           onClick={() => {
             save();
@@ -110,6 +120,7 @@ export default function App() {
         ).matches,
     ),
     [settings, setSettings] = useState(false),
+    [growthMenu, setGrowthMenu] = useState(false),
     [evolution, setEra] = useState(-1),
     [toast, setToast] = useState(""),
     was = useRef(g.era),
@@ -176,23 +187,11 @@ export default function App() {
   const q = quests[g.quest],
     value = questValue(g),
     ready = q && value >= q.target;
-  const badges = [
-    g.gold >= upgradeCost(g) && !g.forgeEnd,
-    groups.some((k) => g[k].some((x) => x.level > 0 && x.shards >= x.level)),
-    g.research.some(
-      (n, i) =>
-        n < 10 &&
-        g.points > n &&
-        g.gold >= 25 * (n + 1) &&
-        (prereq[i] < 0 || g.research[prereq[i]] > 0),
-    ),
-    g.keys >= 9,
-    g.gems >= 450,
-  ];
   return (
     <div
       className={
         "app " +
+        (tab === 0 ? "forgeView " : "") +
         (compact ? "compact " : "") +
         (g.loot[0]?.grade >= 4 ? "rareFlash" : "")
       }
@@ -208,22 +207,6 @@ export default function App() {
           </div>
         </div>
         <div className="topActions">
-          <a href="/?daily=today" title="동일 조건 일일 도전">
-            오늘의 도전
-          </a>
-          <button aria-pressed={compact} onClick={() => setCompact(!compact)}>
-            {compact ? "기본 보기" : "작은 창"}
-          </button>
-          <button
-            aria-label="효과음 전환"
-            onClick={() =>
-              change((x) => {
-                x.mute = !x.mute;
-              })
-            }
-          >
-            {g.mute ? <VolumeX /> : <Volume2 />}
-          </button>
           <button aria-label="게임 설정" onClick={() => setSettings(true)}>
             <Settings2 />
           </button>
@@ -310,12 +293,6 @@ export default function App() {
               <SummonTab />,
             ][tab]
           }
-          {g.note && (
-            <div className="log">
-              <Compass size={14} />
-              <span>{g.note}</span>
-            </div>
-          )}
           {storageError && <p role="alert">{storageError}</p>}
         </main>
         <aside className={g.loot.length ? "hasLoot" : ""}>
@@ -323,20 +300,23 @@ export default function App() {
         </aside>
       </div>
       <nav>
-        {tabs.map((n, i) => {
-          const Icon = navIcons[i];
+        {(
+          [
+            ["대장간", Anvil, 0],
+            ["성장", Atom, 1],
+            ["원정", Castle, 3],
+          ] as const
+        ).map(([label, Icon, i]) => {
+          const active = i === 1 ? [1, 2, 4].includes(tab) : tab === i;
           return (
             <button
-              key={n}
-              className={i === tab ? "active" : ""}
-              aria-pressed={i === tab}
-              onClick={() => setTab(i)}
+              key={i}
+              className={active ? "active" : ""}
+              aria-pressed={active}
+              onClick={() => (i === 1 ? setGrowthMenu(true) : setTab(i))}
             >
-              <div>
-                <Icon size={21} />
-                {badges[i] && <i />}
-              </div>
-              {n}
+              <Icon size={20} />
+              {label}
             </button>
           );
         })}
@@ -346,7 +326,33 @@ export default function App() {
           {toast}
         </div>
       )}
-      {settings && <Settings close={() => setSettings(false)} />}
+      {growthMenu && (
+        <Dialog title="성장" close={() => setGrowthMenu(false)}>
+          <div className="settings">
+            {[1, 2, 4].map((i) => (
+              <button
+                key={i}
+                onClick={() => {
+                  setTab(i);
+                  setGrowthMenu(false);
+                }}
+              >
+                {tabs[i]}
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      )}
+      {settings && (
+        <Settings
+          compact={compact}
+          toggle={() => {
+            setCompact(!compact);
+            setSettings(false);
+          }}
+          close={() => setSettings(false)}
+        />
+      )}
       {g.offline >= 30 && (
         <Dialog
           title="원정대가 돌아왔습니다"
