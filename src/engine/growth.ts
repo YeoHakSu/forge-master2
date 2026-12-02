@@ -80,7 +80,7 @@ export function activity(g: World, mode: number, i = 0) {
   const hp = stats(g).hp,
     enemy =
       mode === 3
-        ? hp * g.rivals[i]
+        ? rivalCP(g, i) * 1.2
         : mode === 2
           ? 160 * 1.5 ** (g.petStage - 1)
           : mode === 1
@@ -101,7 +101,7 @@ export function expeditionTurn(g: World, dt: number, damage: number) {
   if (a.mode === 3 || a.mode === 2 || a.mode === 1) {
     const rate =
       a.mode === 3
-        ? stats(g).atk * g.rivals[a.opponent] * (0.85 + Math.random() * 0.3)
+        ? rivalCP(g, a.opponent) * .16 * (0.85 + Math.random() * 0.3)
         : a.mode === 2
           ? 7 * g.petStage
           : 2 + a.kills;
@@ -175,4 +175,4 @@ export function step(g: World, pad: number) {
   g.stepTrap = Math.floor(Math.random() * 3);
 }
 export const rivalCP = (g: World, i: number) =>
-  Math.round(cp(stats(g)) * g.rivals[i]);
+  Math.round(120 * 1.65 ** Math.min(100, Math.floor(g.rating / 100)) * g.rivals[i]);

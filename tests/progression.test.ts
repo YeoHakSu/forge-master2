@@ -135,3 +135,25 @@ test('offline timers settle once, keys recharge individually at ten minutes',()=
  const g=fresh(0);activity(g,0);g.activity=null;g.forgeEnd=100;g.hatch=100;away(g,600000)
  assert.equal(g.level,2);assert.equal(g.hatch,0);assert.equal(g.pulls.pets,1);assert.equal(g.dungeonKeys[0],3)
 })
+
+
+test("CP includes secondary stats and old saves remain valid", async () => {
+  const { cp, setBonus, itemPerk } = await import("../src/engine/world.ts");
+  const g = fresh(), s = stats(g);
+  for (const k of ["speed", "drain", "dodge", "skill"] as const)
+    assert.ok(cp({...s, [k]: .2}) > cp(s), k);
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(g))), g);
+  g.era=2; g.cleared=12;
+  for(let i=0;i<3;i++) g.gear[i]={slot:i,grade:4,level:4,era:2,stats:{...s}};
+  assert.equal(setBonus(g), .06);
+  assert.equal(itemPerk(g.gear[0]!)?.key, "atk");
+});
+test("stage cap stays loadable and league difficulty does not follow equipment", async () => {
+  const { MAX_STAGE } = await import("../src/engine/world.ts");
+  const { rivalCP } = await import("../src/engine/growth.ts");
+  const g=fresh(); const before=rivalCP(g,0);
+  g.xp=1000000; assert.equal(rivalCP(g,0),before);
+  g.stage=MAX_STAGE; spawn(g); g.fight.enemy=0;
+  tick(g,.2,200); assert.equal(g.stage, MAX_STAGE); assert.ok(g.farm);
+  validate(JSON.parse(JSON.stringify(g)));
+});

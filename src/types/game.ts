@@ -88,6 +88,7 @@ export interface Game {
   serial: number;
 }
 export interface World extends Game {
+  lowPower?: boolean;
   fillEmpty?: boolean;
   autoResume?: boolean;
   resumePending?: boolean;

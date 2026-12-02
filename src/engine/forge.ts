@@ -8,6 +8,10 @@ import {
 } from "../data/gameData.ts";
 import { cp, evolve, stats, upgradeCost } from "./world.ts";
 import type { World, Item, Stats } from "../types/game.ts";
+export function itemTitle(item: Item) {
+  const prefix = item.grade >= 4 ? ["태초의", "태양의", "용암의", "왕국의", "증기의", "섬광의", "네온의", "성운의"][item.era] + " " : "";
+  return prefix + materials[item.era] + " " + slots[item.slot];
+}
 export const sale = (item: Item) =>
   Math.ceil(8 * mult[item.grade] * item.level);
 export function roll(g: World, random = Math.random): Item {
@@ -54,11 +58,15 @@ export function forge(g: World, auto = false) {
     i < n;
     i++
   ) {
-    const item = roll(g),
-      delta = cp(stats(g, item)) - cp(stats(g));
+    const item = roll(g);
+    // Daily challenges retain their original deterministic roll; campaign only.
+    const eraBoost = 1.08 ** item.era;
+    for (const key of ["atk", "hp", "def"] as const)
+      item.stats[key] = Math.round(item.stats[key] * eraBoost);
+    const delta = cp(stats(g, item)) - cp(stats(g));
     const old = g.gear[item.slot];
     const newOption = bonusKeys.some(
-      (k) => item.stats[k] > 0 && !old?.stats[k],
+      (k) => item.stats[k] > (old?.stats[k] || 0),
     );
     if (item.grade >= 3 || g.eraDrop !== g.era + 1) {
       g.recent = [

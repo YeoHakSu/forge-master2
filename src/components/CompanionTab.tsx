@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Egg } from "lucide-react";
 import { useGameEngine } from "../hooks/useGameEngine";
-import { cap, catalog, colors, groups, rarityOf } from "../data/gameData";
+import { cap, catalog, colors, groups, rarityOf, skillScale, skillCooldown } from "../data/gameData";
 import { equipUnit, strengthen } from "../engine/growth";
 import { Dialog, Title } from "./Controls";
 import type { Group } from "../types/game";
@@ -90,6 +90,8 @@ export default function CompanionTab() {
         <Dialog title={catalog[k][selected].name} close={() => setSelected(-1)}>
           <div className="unitSymbol">{catalog[k][selected].icon}</div>
           <p>{catalog[k][selected].effect}</p>
+          {k === "skills" && <p>공격력의 {Math.round(skillScale[selected] * (1 + .15 * Math.max(0,unit.level-1))*100)}% 피해 · {skillCooldown[selected]}초마다 시전<br/>다음 레벨: {Math.round(skillScale[selected] * (1 + .15 * unit.level)*100)}%</p>}
+          {k === "pets" && <p>2초마다 공격력의 {Math.round(12 * unit.level * (1 + .12*g.research[9]))}% 피해<br/>다음 레벨: {Math.round(12 * (unit.level+1) * (1+.12*g.research[9]))}%</p>}
           <p>
             Lv.{unit.level} ·{" "}
             {k === "mounts" ? "강화석 " + g.stones : "조각 " + unit.shards} /{" "}

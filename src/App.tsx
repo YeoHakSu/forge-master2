@@ -28,7 +28,7 @@ import TechTab from "./components/TechTab";
 import DungeonLeagueTab from "./components/DungeonLeagueTab";
 import SummonTab from "./components/SummonTab";
 import { Dialog } from "./components/Controls";
-import { claim, questValue, hammerCap, upgradeCost } from "./engine/world";
+import { claim, questValue, hammerCap, upgradeCost, eraPerks } from "./engine/world";
 import { eras, quests, groups, prereq } from "./data/gameData";
 import { num } from "./utils/format";
 import type { Tab } from "./types/game";
@@ -92,6 +92,9 @@ function Settings({
           }
         >
           효과음 {g.mute ? "꺼짐" : "켜짐"}
+        </button>
+        <button onClick={() => change(x => { x.lowPower = !x.lowPower; })}>
+          절전 모드 {g.lowPower ? "켜짐" : "꺼짐"}
         </button>
         <button
           className="danger"
@@ -193,6 +196,7 @@ export default function App() {
         "app " +
         (tab === 0 ? "forgeView " : "") +
         (compact ? "compact " : "") +
+        (g.lowPower ? "lowPower " : "") +
         (g.loot[0]?.grade >= 4 ? "rareFlash" : "")
       }
     >
@@ -228,7 +232,7 @@ export default function App() {
               aria-label={name + " " + v}
             >
               <I size={14} />
-              {num(Number(v))}
+              {num(Number(v))}{i === 1 ? "/" + hammerCap(g) : ""}
             </span>
           );
         })}
@@ -362,7 +366,7 @@ export default function App() {
             })
           }
         >
-          <p>{Math.floor(g.offline / 60)}분 동안 모은 보상이 지급되었습니다.</p>
+          <p>{g.offline < 60 ? Math.floor(g.offline) + "초" : Math.floor(g.offline / 60) + "분"} 동안 모은 보상이 지급되었습니다.</p>
           <div className="statRow">
             골드 +{num(g.offlineLoot.gold)} · 망치 +{g.offlineLoot.hammers} ·
             EXP +{num(g.offlineLoot.xp)}
@@ -385,9 +389,8 @@ export default function App() {
             <Flame size={48} />
           </div>
           <h2>{eras[evolution]} 시대 개막</h2>
-          <p>
-            새로운 재료와 전장이 열렸습니다. 75젬과 연구점 3점을 받았습니다.
-          </p>
+          <p>새 시대 효과 · {eraPerks[evolution]}</p>
+          <p>새로운 재료와 전장이 열렸습니다. 75젬과 연구점 3점을 받았습니다.</p>
           <button className="primary wide" onClick={() => setEra(-1)}>
             새 시대로
           </button>

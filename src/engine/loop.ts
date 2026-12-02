@@ -6,7 +6,7 @@ import {
 } from "../data/gameData.ts";
 import { acquire, expeditionTurn } from "./growth.ts";
 import { forge } from "./forge.ts";
-import { evolve, hammerCap, stats, spawn } from "./world.ts";
+import { evolve, hammerCap, stats, spawn, MAX_STAGE } from "./world.ts";
 import type { World, Hit } from "../types/game.ts";
 export function away(g: World, now: number) {
   const seconds = Math.min(43200, Math.max(0, (now - g.saved) / 1000));
@@ -20,7 +20,7 @@ export function away(g: World, now: number) {
       gold,
       hammers: Math.min(
         hammerCap(g) - g.hammers,
-        Math.floor((seconds / 3) * efficiency),
+        Math.floor((seconds / 3) * efficiency * (1 + 0.15 * g.research[0] + (g.era >= 4 ? .2 : 0))),
       ),
       xp,
     };
@@ -55,7 +55,7 @@ function recharge(g: World, dt: number) {
   g.keyTime %= 600;
 }
 function recoverHammers(g: World) {
-  const period = 3 / (1 + 0.15 * g.research[0]);
+  const period = 3 / (1 + 0.15 * g.research[0] + (g.era >= 4 ? .2 : 0));
   g.hammers = Math.min(
     hammerCap(g),
     g.hammers + Math.floor(g.hammerTime / period),
@@ -128,7 +128,7 @@ export function tick(g: World, dt: number, now: number) {
     }
   }
   if (damage) {
-    damage *= boss ? 1 + 0.08 * g.research[8] : 1;
+    damage *= boss ? 1 + 0.08 * g.research[8] + (g.era >= 5 ? .15 : 0) : 1;
     hit(g, kind, damage, label);
     g.lastHeal = damage * s.drain;
     if (g.activity) g.activity.hp = Math.min(s.hp, g.activity.hp + g.lastHeal);
@@ -150,7 +150,11 @@ export function tick(g: World, dt: number, now: number) {
       g.cleared = Math.max(g.stage, g.cleared);
       g.hammers = Math.min(hammerCap(g), g.hammers + 2);
       g.points++;
-      if (!g.farm) g.stage++;
+      if (!g.farm && g.stage < MAX_STAGE) g.stage++;
+      else if (g.stage >= MAX_STAGE) {
+        g.farm = true;
+        g.note = "최종 구역 돌파 · 반복 사냥";
+      }
       evolve(g);
     }
     spawn(g);
@@ -160,7 +164,9 @@ export function tick(g: World, dt: number, now: number) {
     if (Math.random() < s.dodge) hit(g, "miss", 0, "MISS");
     else if (!g.freeze)
       f.hp -=
-        Math.max(1, enemyATK(g.stage) - s.def * 0.55) * (g.guard > 0 ? 0.5 : 1);
+        Math.max(1, enemyATK(g.stage) - s.def * 0.55) *
+        (g.guard > 0 ? 0.5 : 1) *
+        (boss && Math.floor(f.elapsed / 1.35) % 4 === 0 ? 1.6 : 1);
   }
   if (f.hp <= 0 || (boss && f.elapsed >= 30)) {
     if (boss) {
@@ -168,6 +174,8 @@ export function tick(g: World, dt: number, now: number) {
       g.wave = 0;
       g.farm = true;
       g.note = "보스 도전 실패 · 이전 구역 반복 사냥";
+    } else {
+      g.note = "체력 소진 · 장비 방어·흡혈 또는 회복 스킬을 강화하세요.";
     }
     spawn(g);
   }

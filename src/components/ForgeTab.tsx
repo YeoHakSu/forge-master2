@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Anvil,
   Hammer,
@@ -9,8 +9,8 @@ import {
   Zap,
 } from "lucide-react";
 import { useGameEngine } from "../hooks/useGameEngine";
-import { cp, stats, upgradeCost } from "../engine/world";
-import { forge, improve, resolveLoot, sale } from "../engine/forge";
+import { cp, stats, upgradeCost, itemPerk, setBonus } from "../engine/world";
+import { forge, improve, resolveLoot, sale, itemTitle } from "../engine/forge";
 import {
   colors,
   grades,
@@ -147,7 +147,7 @@ export function Loot() {
   const Icon = itemIcons[x.slot],
     d = cp(stats(g, x)) - cp(stats(g));
   return (
-    <section className="lootPanel" aria-label="단조 결과">
+    <section className={"lootPanel " + (x.grade >= 4 ? "rareLoot" : "")} style={{ "--loot-color": colors[x.grade] } as CSSProperties} aria-label="단조 결과">
       <button
         className="lootSummary"
         aria-label="장비 상세 비교"
@@ -159,7 +159,7 @@ export function Loot() {
             {grades[x.grade]} · Lv.{x.level}
           </small>
           <b>
-            {materials[x.era]} {slots[x.slot]}
+            {itemTitle(x)}
           </b>
         </span>
         <em className={d < 0 ? "down" : "up"}>
@@ -170,12 +170,14 @@ export function Loot() {
       {info && (
         <Dialog title="장비 상세 비교" close={() => setInfo(false)}>
           <h3>
-            {materials[x.era]} {slots[x.slot]}
+            {itemTitle(x)}
           </h3>
           <p>
             전투력 {num(cp(stats(g)))} → {num(cp(stats(g, x)))}
           </p>
           {details(x, g.gear[x.slot])}
+          {itemPerk(x) && <p className="perkText">고유 효과 · {statNames[itemPerk(x)!.key]} +{itemPerk(x)!.rate * 100}%</p>}
+          {setBonus(g,x) !== setBonus(g) && <p>시대 세트 효과: {Math.round(setBonus(g)*100)}% → {Math.round(setBonus(g,x)*100)}%</p>}
           <p>장착하면 교체한 장비는 자동 판매됩니다.</p>
         </Dialog>
       )}
@@ -269,23 +271,23 @@ export default function ForgeTab() {
         </div>
         <button
           className="upgrade"
-          disabled={g.forgeEnd ? g.gems < 25 : g.gold < upgradeCost(g)}
+          disabled={g.level >= 500 || (g.forgeEnd ? g.gems < 25 : g.gold < upgradeCost(g))}
           onClick={() => change((x) => improve(x, Date.now()))}
         >
           <Anvil size={20} />
           <span>
-            {g.forgeEnd
+            {g.level >= 500 ? "최대 레벨" : g.forgeEnd
               ? "증축 중 · " +
                 Math.max(0, Math.ceil((g.forgeEnd - Date.now()) / 1000)) +
                 "초"
               : "대장간 업그레이드"}
             <small>
-              {g.forgeEnd
+              {g.level >= 500 ? "증축 완료" : g.forgeEnd
                 ? "즉시 완료 · 25 젬"
                 : "Lv. " + g.level + " → " + (g.level + 1)}
             </small>
           </span>
-          {!g.forgeEnd && (
+          {!g.forgeEnd && g.level < 500 && (
             <b>
               <Coins size={13} />
               {num(upgradeCost(g))}
@@ -306,6 +308,10 @@ export default function ForgeTab() {
               <p>
                 숙련 Lv.{1 + Math.floor(Math.sqrt(g.xp / 40))} · EXP {num(g.xp)}
               </p>
+              <p>시대 세트 보너스: 공격·체력 +{Math.round(setBonus(g)*100)}%</p>
+              <div className="statRow"><span>공격 속도</span><b>+{Math.round(s.speed*100)}%</b></div>
+              <div className="statRow"><span>치명 확률 / 피해</span><b>{Math.round(s.crit*100)}% / +{Math.round(s.critDmg*100)}%</b></div>
+              <div className="statRow"><span>흡혈 / 회피 / 스킬 피해</span><b>{Math.round(s.drain*100)}% / {Math.round(s.dodge*100)}% / +{Math.round(s.skill*100)}%</b></div>
               <h3>장착 장비</h3>
               <div className="gearList">
                 {rack(0)}
@@ -362,7 +368,7 @@ export default function ForgeTab() {
                 [
                   ["fillEmpty", "빈 슬롯 자동 장착"],
                   ["autoResume", "장비 처리 후 자동 단조 재개"],
-                  ["protectOption", "새 보조 옵션 자동 판매 보호"],
+                  ["protectOption", "보조 옵션 상승 장비 자동 판매 보호"],
                 ] as const
               ).map(([key, label]) => (
                 <p key={key}>
@@ -416,6 +422,7 @@ export default function ForgeTab() {
                 {grades[equipped.grade]}
               </h3>
               {details(equipped, { ...equipped, stats: zero() })}
+              {itemPerk(equipped) && <p className="perkText">고유 효과 · {statNames[itemPerk(equipped)!.key]} +{itemPerk(equipped)!.rate * 100}%</p>}
             </>
           ) : (
             <p>비어 있는 슬롯입니다. 단조로 이 부위의 장비를 획득하세요.</p>

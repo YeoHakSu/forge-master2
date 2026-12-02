@@ -11,7 +11,7 @@ import {
 } from "../data/gameData";
 import { num, stageName } from "../utils/format";
 import { useGameEngine } from "../hooks/useGameEngine";
-import { spawn, stats } from "../engine/world";
+import { spawn, stats, MAX_STAGE } from "../engine/world";
 import type { World } from "../types/game";
 type Point = [number, number];
 function landscape(
@@ -724,7 +724,7 @@ function landscape(
         82 - j * 18 + progress * (248 + j * 18),
         136 - Math.sin(progress * Math.PI) * 16,
         2.6,
-        "#f5da93",
+        ["#ff985e","#82c878","#99e4ff","#f4d36c","#bf9af5","#78aaff"][g.loadout.pets[j]],
       );
     }
   }
@@ -788,9 +788,15 @@ export default function BattleScene() {
     const el = canvas.current!,
       ctx = el.getContext("2d");
     if (!ctx) return;
-    let raf = 0;
+    let raf = 0, lastFrame = -100;
     const draw = (ms: number) => {
-      const d = Math.min(2, window.devicePixelRatio || 1),
+      const lowPower = current.current.lowPower || matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (document.hidden || ms - lastFrame < (lowPower ? 65 : 30)) {
+        raf = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrame = ms;
+      const d = Math.min(lowPower ? 1 : 2, window.devicePixelRatio || 1),
         w = Math.round(el.clientWidth * d),
         h = Math.round(el.clientHeight * d);
       if (w && h) {
@@ -858,7 +864,8 @@ export default function BattleScene() {
       {((boss && !a) || a?.mode === 2) && (
         <div className="skillBoss">
           <span>
-            수호 보스 ·{" "}
+            {boss && !a && g.fight.elapsed % 5.4 >= 4.05 ? "강공격 준비! · " : "수호 보스 · "}
+            HP {num(Math.max(0,a?.enemy ?? g.fight.enemy))} ·{" "}
             {Math.max(0, Math.ceil(30 - (a?.time ?? g.fight.elapsed)))}초
           </span>
           <meter
@@ -874,7 +881,7 @@ export default function BattleScene() {
           {g.lastHeal >= 1 && <em>+{num(g.lastHeal)}</em>}
         </b>
       )}
-      {g.farm && !a && (
+      {g.farm && !a && g.stage < MAX_STAGE && (
         <button
           className="retry"
           onClick={() =>

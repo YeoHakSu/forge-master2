@@ -94,6 +94,29 @@ export function fresh(now = Date.now()): World {
     lastHeal: 0,
   };
 }
+export const eraPerks = [
+  "기본 단조와 전투",
+  "같은 시대 장비 3개 이상: 공격·체력 세트 보너스",
+  "전설 이상 장비의 부위별 고유 효과",
+  "신화 이상 장비 고유 효과 강화",
+  "망치 회복 속도 +20%",
+  "보스에게 주는 피해 +15%",
+  "편성 스킬 피해 +15%",
+  "전체 공격·체력 +15%",
+];
+export function itemPerk(item: Item) {
+  if (item.era < 2 || item.grade < 4) return null;
+  const keys = ["atk","crit","hp","speed","dodge","def","skill","drain"] as const;
+  const key = keys[item.slot], rate = item.era >= 3 && item.grade >= 5 ? 0.06 : 0.03;
+  return { key, rate };
+}
+export function setBonus(g: World, comparison?: Item) {
+  if (g.era < 1 || g.cleared < 4) return 0;
+  const gear = g.gear.map((item, i) => comparison?.slot === i ? comparison : item);
+  const counts = Array(8).fill(0) as number[];
+  for (const item of gear) if (item && item.era >= 1) counts[item.era]++;
+  return Math.max(0, ...counts.map(n => n >= 6 ? .15 : n >= 3 ? .06 : 0));
+}
 export function stats(g: World, comparison?: Item): Stats {
   const s = { ...zero(), atk: 20, hp: 160, def: 4, crit: 0.06, critDmg: 0.5 };
   g.gear.forEach((item, i) => {
@@ -120,17 +143,32 @@ export function stats(g: World, comparison?: Item): Stats {
     if (i === 4) s.drain += 0.02 * n;
     if (i === 5) s.skill += 0.07 * n;
   }
+  if (g.cleared >= 4) {
+    const bonus = setBonus(g, comparison) + (g.era >= 7 ? .15 : 0);
+    s.atk *= 1 + bonus;
+    s.hp *= 1 + bonus;
+    for (let i = 0; i < g.gear.length; i++) {
+      const it = comparison?.slot === i ? comparison : g.gear[i];
+      const perk = it && itemPerk(it);
+      if (!perk) continue;
+      if (["atk", "hp", "def"].includes(perk.key)) s[perk.key] *= 1 + perk.rate;
+      else s[perk.key] += perk.rate;
+    }
+    if (g.era >= 6) s.skill += .15;
+  }
   s.crit = Math.min(0.85, s.crit);
   s.dodge = Math.min(0.6, s.dodge);
   s.drain = Math.min(0.4, s.drain);
   s.critDmg += g.research[7] * 0.12;
   return s;
 }
+// A heuristic for equipment comparisons, not a guaranteed win probability.
 export const cp = (s: Stats) =>
   Math.round(
-    Math.floor(s.atk * 2.5 + s.hp * 0.25 + s.def * 1.5) *
-      (1 + s.crit * s.critDmg),
+    s.atk * 2.5 * (1 + s.crit * s.critDmg) * (1 + Math.min(3, s.speed)) * (1 + .45 * s.skill) +
+    (s.hp * .25 + s.def * 1.5) * (1 + s.drain * 2) / (1 - Math.min(.6, s.dodge)),
   );
+export const MAX_STAGE = 1000;
 export function evolve(g: World) {
   while (
     g.era < 7 &&

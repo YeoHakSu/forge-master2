@@ -115,7 +115,7 @@ export default function DungeonLeagueTab() {
           <div className="card">
             <Trophy size={22} />
             <h2>{tiers[tier(g)]} 리그</h2>
-            <p>{g.rating} RP · 상대는 내 전투력 ±20%의 AI입니다.</p>
+            <p>{g.rating} RP · 상대는 현재 RP 구간 기준 고정 난이도 AI입니다.</p>
           </div>
           {opponentNames.map((n, i) => (
             <div className="rival" key={n}>

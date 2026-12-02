@@ -3,6 +3,7 @@ import { Dialog } from "./Controls";
 import { Flag, Hammer, ChevronRight, CalendarDays } from "lucide-react";
 import { eras, eraGate, forgeGate } from "../data/gameData";
 import { stageName } from "../utils/format";
+import { eraPerks } from "../engine/world";
 import { useGameEngine } from "../hooks/useGameEngine";
 export function EraPath({ forge }: { forge: () => void }) {
   const { game: g } = useGameEngine(),
@@ -16,13 +17,14 @@ export function EraPath({ forge }: { forge: () => void }) {
         <strong>
           {eras[g.era]} <ChevronRight size={12} /> {eras[i]}
         </strong>{" "}
-        ⓘ
+        <small>{Math.min(g.cleared,eraGate[i])}/{eraGate[i]} 구역 · Lv.{Math.min(g.level,forgeGate[i])}/{forgeGate[i]}</small> ⓘ
       </button>
       {open && (
         <Dialog title="시대 진화 조건" close={() => setOpen(false)}>
           <h3>
             {eras[g.era]} → {eras[i]}
           </h3>
+          <p>새 시대 효과 · {eraPerks[i]}</p>
           <p>
             {" "}
             <Flag size={12} />
