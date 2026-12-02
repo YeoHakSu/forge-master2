@@ -1,3 +1,4 @@
+import { PITY, albumKey } from "../engine/legacy";
 import { useState, type CSSProperties } from "react";
 import {
   Anvil,
@@ -236,6 +237,7 @@ export default function ForgeTab() {
           전투력 <b>{num(cp(s))}</b> ⓘ
         </button>
       </div>
+      {g.legacy && <div className="pityLine" title="전설 이상 장비 획득 시 초기화"><span>전설 이상 확정까지 <b>{PITY-g.legacy.pity}회</b></span><progress max={PITY} value={g.legacy.pity}/></div>}
       <div className="forgeCore">
         <div className="workbench">
           <button
@@ -367,6 +369,7 @@ export default function ForgeTab() {
               {(
                 [
                   ["fillEmpty", "빈 슬롯 자동 장착"],
+                  ["autoEquip", "보조 옵션 손실 없는 상위 일반 장비 자동 장착"],
                   ["autoResume", "장비 처리 후 자동 단조 재개"],
                   ["protectOption", "보조 옵션 상승 장비 자동 판매 보호"],
                 ] as const
@@ -375,7 +378,7 @@ export default function ForgeTab() {
                   <label>
                     <input
                       type="checkbox"
-                      checked={g[key] !== false}
+                      checked={key === "autoEquip" ? !!g.autoEquip : g[key] !== false}
                       onChange={(e) =>
                         change((x) => {
                           x[key] = e.target.checked;

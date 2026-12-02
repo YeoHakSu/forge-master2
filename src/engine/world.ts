@@ -8,6 +8,7 @@ import {
   smithCost,
   quests,
 } from "../data/gameData.ts";
+import { albumBonus, validateLegacy } from "./legacy.ts";
 import type { World, Item, Stats } from "../types/game.ts";
 export const hammerCap = (g: World) => 50 + 10 * g.research[1];
 export const upgradeCost = (g: World) =>
@@ -156,6 +157,8 @@ export function stats(g: World, comparison?: Item): Stats {
     }
     if (g.era >= 6) s.skill += .15;
   }
+  const collection = albumBonus(g);
+  s.atk *= 1 + collection; s.hp *= 1 + collection;
   s.crit = Math.min(0.85, s.crit);
   s.dodge = Math.min(0.6, s.dodge);
   s.drain = Math.min(0.4, s.drain);
@@ -219,6 +222,7 @@ export function validate(raw: unknown): World {
     throw Error("저장 파일 형식이 다릅니다.");
   const g = raw as World,
     template = fresh();
+  if (g.legacy !== undefined && !validateLegacy(g.legacy)) throw Error("성장 기록 오류");
   if (
     g.recent !== undefined &&
     (!Array.isArray(g.recent) ||

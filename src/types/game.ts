@@ -87,7 +87,24 @@ export interface Game {
   offline: number;
   serial: number;
 }
+export interface LegacyProgress {
+  album: number[];
+  pity: number;
+  bestCP: number;
+  bestStage: number;
+  days: number;
+  day: string;
+  week: string;
+  weekDays: number;
+  loginClaim: boolean;
+  daily: [number, number, number];
+  claimed: number[];
+  weeklyClaim: boolean;
+  milestones: string[];
+}
 export interface World extends Game {
+  legacy?: LegacyProgress;
+  autoEquip?: boolean;
   lowPower?: boolean;
   fillEmpty?: boolean;
   autoResume?: boolean;

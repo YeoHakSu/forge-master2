@@ -25,6 +25,7 @@ export function EraPath({ forge }: { forge: () => void }) {
             {eras[g.era]} → {eras[i]}
           </h3>
           <p>새 시대 효과 · {eraPerks[i]}</p>
+          <div className="legacyProgress"><progress value={Math.min(g.cleared,eraGate[i])} max={eraGate[i]}/><small>구역 {Math.max(0,eraGate[i]-g.cleared)}개 남음</small><progress value={Math.min(g.level,forgeGate[i])} max={forgeGate[i]}/><small>대장간 {Math.max(0,forgeGate[i]-g.level)}레벨 남음</small></div>
           <p>
             {" "}
             <Flag size={12} />

@@ -157,3 +157,6 @@ test("stage cap stays loadable and league difficulty does not follow equipment",
   tick(g,.2,200); assert.equal(g.stage, MAX_STAGE); assert.ok(g.farm);
   validate(JSON.parse(JSON.stringify(g)));
 });
+
+
+test("legacy collection, pity, daily and weekly reward cannot double claim",async()=>{const {ensureLegacy,discover,albumBonus,claimLogin,claimDaily,claimDailyChest,claimWeekly,recordProgress}=await import("../src/engine/legacy.ts");const g=fresh();const l=ensureLegacy(g);g.legacy!.pity=39;forge(g);assert.ok(g.loot[0].grade>=4);assert.equal(l.pity,0);const it=g.loot[0];const count=l.album.length;discover(g,it);assert.equal(l.album.length,count);resolveLoot(g,false);assert.equal(l.album.length,count);const gems=g.gems;claimLogin(g);claimLogin(g);assert.equal(g.gems,gems+30);l.daily=[15,30,1];[0,1,2].forEach(i=>claimDaily(g,i));claimDailyChest(g);const after=g.gems;claimDailyChest(g);assert.equal(g.gems,after);l.weekDays=3;claimWeekly(g);claimWeekly(g);assert.equal(g.gems,after+200);recordProgress(g);assert.ok(l.bestCP>0);assert.deepEqual(validate(JSON.parse(JSON.stringify(g))),g);assert.ok(albumBonus(g)>=0);});

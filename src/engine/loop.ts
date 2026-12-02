@@ -142,6 +142,7 @@ export function tick(g: World, dt: number, now: number) {
   f.elapsed += dt;
   f.enemy -= damage;
   if (f.enemy <= 0) {
+    if(g.legacy)g.legacy.daily[1]++;
     g.gold += Math.round((5 + g.stage * 2) * (1 + 0.08 * g.research[5]));
     g.xp++;
     g.gems += boss ? 18 : 1;

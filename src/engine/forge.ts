@@ -7,6 +7,7 @@ import {
   slots,
 } from "../data/gameData.ts";
 import { cp, evolve, stats, upgradeCost } from "./world.ts";
+import { PITY, discover } from "./legacy.ts";
 import type { World, Item, Stats } from "../types/game.ts";
 export function itemTitle(item: Item) {
   const prefix = item.grade >= 4 ? ["태초의", "태양의", "용암의", "왕국의", "증기의", "섬광의", "네온의", "성운의"][item.era] + " " : "";
@@ -14,12 +15,13 @@ export function itemTitle(item: Item) {
 }
 export const sale = (item: Item) =>
   Math.ceil(8 * mult[item.grade] * item.level);
-export function roll(g: World, random = Math.random): Item {
+export function roll(g: World, random = Math.random, minGrade = 0): Item {
   let pick = random(),
     grade = 0;
   const weights = odds(g.level);
   while (grade < 8 && pick > weights[grade]) pick -= weights[grade++];
   if (g.forged === 7) grade = Math.max(3, grade);
+  grade = Math.max(minGrade, grade);
   const slot = Math.floor(random() * 8),
     base = 10 * 1.22 ** g.level * mult[grade] * (0.9 + 0.2 * random());
   const s = zero();
@@ -53,12 +55,16 @@ export function forge(g: World, auto = false) {
   g.hammers--;
   g.forged++;
   g.serial++;
+  if (g.legacy) {g.legacy.daily[0]++; g.legacy.pity=Math.min(PITY,g.legacy.pity+1);}
+  let legendary=false;
   for (
     let i = 0, n = Math.random() < 0.05 * g.research[2] ? 2 : 1;
     i < n;
     i++
   ) {
-    const item = roll(g);
+    const item = roll(g, Math.random, g.legacy?.pity === PITY && !legendary ? 4 : 0);
+    legendary ||= item.grade >= 4;
+    discover(g,item);
     // Daily challenges retain their original deterministic roll; campaign only.
     const eraBoost = 1.08 ** item.era;
     for (const key of ["atk", "hp", "def"] as const)
@@ -80,6 +86,9 @@ export function forge(g: World, auto = false) {
     }
     const firstEra = g.eraDrop !== g.era + 1;
     g.eraDrop = g.era + 1;
+    if(auto && g.autoEquip && !g.loot.length && !firstEra && item.grade < g.filter && delta > 0 && !bonusKeys.some(k=>(old?.stats[k]||0)>item.stats[k])) {
+      g.loot.push(item);resolveLoot(g,true);continue;
+    }
     if (
       auto &&
       !g.loot.length &&
@@ -107,6 +116,7 @@ export function forge(g: World, auto = false) {
       g.auto = false;
     }
   }
+  if (legendary && g.legacy) g.legacy.pity=0;
 }
 export function resolveLoot(g: World, equip: boolean) {
   const item = g.loot.shift();

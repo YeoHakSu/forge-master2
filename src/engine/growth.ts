@@ -142,6 +142,7 @@ export function expeditionTurn(g: World, dt: number, damage: number) {
     }
     g.rivals = makeRivals();
   }
+  if(g.legacy && a.mode<3)g.legacy.daily[2]++;
   g.activity = null;
 }
 export function step(g: World, pad: number) {

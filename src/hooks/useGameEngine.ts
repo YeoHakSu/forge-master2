@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ensureLegacy, recordProgress } from "../engine/legacy";
 import { away, tick } from "../engine/loop";
 import { fresh, validate, spawn } from "../engine/world";
 import { zero } from "../data/gameData";
@@ -87,10 +88,10 @@ function load() {
   }
 }
 export function useEngineProvider() {
-  const [game, setGame] = useState(load),
+  const [game, setGame] = useState(() => {const g=load();ensureLegacy(g);recordProgress(g);return g;}),
     ref = useRef(game),
     [storageError, setError] = useState("");
-  const publish = () => setGame({ ...ref.current });
+  const publish = () => {recordProgress(ref.current);setGame({ ...ref.current });};
   const save = useCallback(() => {
     try {
       persist(ref.current);
@@ -104,7 +105,9 @@ export function useEngineProvider() {
     const g = ref.current,
       old = g.serial,
       lvl = g.level;
+    ensureLegacy(g);
     action(g);
+    recordProgress(g);
     soundEvents(g, old, lvl, cue);
     save();
     publish();
@@ -127,7 +130,9 @@ export function useEngineProvider() {
         lvl = g.level,
         hit = g.fight.hit.id;
       last = now;
+      ensureLegacy(g,now);
       tick(g, Math.max(0, dt), now);
+      recordProgress(g);
       soundEvents(g, serial, lvl);
       if (hit !== g.fight.hit.id)
         play(g.fight.hit.kind === "skill" ? "skill" : "hit", g.mute);
@@ -141,7 +146,9 @@ export function useEngineProvider() {
       if (document.hidden) save();
       else {
         last = Date.now();
+        ensureLegacy(ref.current,last);
         away(ref.current, last);
+        recordProgress(ref.current);
         save();
         publish();
       }
@@ -157,12 +164,13 @@ export function useEngineProvider() {
   function restore(raw: string) {
     const g = validate(JSON.parse(raw));
     away(g, Date.now());
+    ensureLegacy(g);recordProgress(g);
     ref.current = g;
     save();
     publish();
   }
   function reset() {
-    ref.current = fresh();
+    ref.current = fresh();ensureLegacy(ref.current);recordProgress(ref.current);
     save();
     publish();
   }

@@ -1,3 +1,4 @@
+import { LegacyHub, LegacyButton } from "./components/LegacyHub";
 import { TransferIn, TransferOut } from "./components/DeviceTransfer";
 import { EraPath, FieldDesk } from "./components/FieldDesk";
 import { forge, resolveLoot } from "./engine/forge";
@@ -124,6 +125,7 @@ export default function App() {
     ),
     [settings, setSettings] = useState(false),
     [growthMenu, setGrowthMenu] = useState(false),
+    [legacyOpen, setLegacyOpen] = useState(false),
     [evolution, setEra] = useState(-1),
     [toast, setToast] = useState(""),
     was = useRef(g.era),
@@ -239,6 +241,7 @@ export default function App() {
       </div>
       <BattleScene />
       <EraPath forge={focusUpgrade} />
+      {!compact && <LegacyButton open={()=>setLegacyOpen(true)} />}
       <button
         className={"guide " + (ready ? "ready" : "")}
         onClick={() => {
@@ -330,9 +333,11 @@ export default function App() {
           {toast}
         </div>
       )}
+      {legacyOpen && <LegacyHub close={()=>setLegacyOpen(false)} />}
       {growthMenu && (
         <Dialog title="성장" close={() => setGrowthMenu(false)}>
           <div className="settings">
+            <button onClick={()=>{setGrowthMenu(false);setLegacyOpen(true)}}>성장 기록 · 도감 · 랭킹</button>
             {[1, 2, 4].map((i) => (
               <button
                 key={i}
