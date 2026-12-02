@@ -13,7 +13,7 @@ export function unlockSound() {
     void context.resume().catch(() => {});
   } catch {}
 }
-export function play(cue: Cue, muted: boolean) {
+export function play(cue: Cue, muted: boolean, era = 0) {
   if (muted || context?.state !== "running") return;
   const ctx = context;
   chords[cue].forEach((frequency, i) => {
@@ -21,6 +21,7 @@ export function play(cue: Cue, muted: boolean) {
       gain = ctx.createGain(),
       start = ctx.currentTime + i * 0.065;
     oscillator.type = cue === "hammer" || cue === "hit" ? "triangle" : "sine";
+    if (cue === "hammer") frequency *= 1 + era * 0.18;
     oscillator.frequency.setValueAtTime(frequency, start);
     oscillator.frequency.exponentialRampToValueAtTime(
       frequency * (cue === "hit" ? 0.5 : 0.92),

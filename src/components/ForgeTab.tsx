@@ -146,7 +146,7 @@ export function Loot() {
   const Icon = itemIcons[x.slot],
     d = cp(stats(g, x)) - cp(stats(g));
   return (
-    <Dialog title="단조 결과">
+    <section className="lootPanel" aria-label="단조 결과">
       <div
         className={"lootHero rarity" + x.grade}
         style={{ color: colors[x.grade] }}
@@ -162,10 +162,29 @@ export function Loot() {
       <div className="statRow">
         <b>전투력 변화</b>
         <em className={d < 0 ? "down" : "up"}>
-          {d >= 0 ? "▲" : "▼"} {num(Math.abs(d))}
+          {d >= 0 ? "▲" : "▼"} {num(Math.abs(d))} ({d >= 0 ? "+" : ""}
+          {((d * 100) / Math.max(1, cp(stats(g)))).toFixed(1)}%)
         </em>
       </div>
-      {details(x, g.gear[x.slot])}
+      <p className="compareBasics">
+        공격 {num(x.stats.atk)} · 체력 {num(x.stats.hp)} · 방어{" "}
+        {num(x.stats.def)}
+      </p>
+      <small>
+        {(Object.keys(x.stats) as (keyof Stats)[])
+          .filter(
+            (k) =>
+              !["hp", "atk", "def"].includes(k) &&
+              x.stats[k] &&
+              !g.gear[x.slot]?.stats[k],
+          )
+          .map((k) => "새 옵션 · " + statNames[k])
+          .join(" / ")}
+      </small>
+      <details key={g.serial + "-" + g.loot.length}>
+        <summary>세부 수치 비교</summary>
+        {details(x, g.gear[x.slot])}
+      </details>
       <div className="actions">
         <button onClick={() => change((s) => resolveLoot(s, false))}>
           판매 · {num(sale(x))} G
@@ -178,7 +197,7 @@ export function Loot() {
         </button>
       </div>
       <small>교체한 장비는 자동 판매됩니다.</small>
-    </Dialog>
+    </section>
   );
 }
 export default function ForgeTab() {
@@ -241,7 +260,7 @@ export default function ForgeTab() {
       <div className="workbench">
         {rack(0)}
         <button
-          className="strike"
+          className={"strike " + (!g.forged ? "firstStrike" : "")}
           aria-label="장비 단조"
           disabled={!g.hammers || !!g.loot.length}
           onClick={() => change((x) => forge(x))}
@@ -261,9 +280,10 @@ export default function ForgeTab() {
         <label>
           <input
             type="checkbox"
-            checked={g.auto}
+            checked={g.auto || !!g.resumePending}
             onChange={(e) =>
               change((x) => {
+                x.resumePending = false;
                 x.auto = e.target.checked;
               })
             }
@@ -353,6 +373,28 @@ export default function ForgeTab() {
                   전투력 하락만 판매 (해제 시 동점 포함)
                 </label>
               </p>
+              {(
+                [
+                  ["fillEmpty", "빈 슬롯 자동 장착"],
+                  ["autoResume", "장비 처리 후 자동 단조 재개"],
+                  ["protectOption", "새 보조 옵션 자동 판매 보호"],
+                ] as const
+              ).map(([key, label]) => (
+                <p key={key}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={g[key] !== false}
+                      onChange={(e) =>
+                        change((x) => {
+                          x[key] = e.target.checked;
+                        })
+                      }
+                    />{" "}
+                    {label}
+                  </label>
+                </p>
+              ))}
               <p>보호 등급 이상이거나 전투력이 오르면 자동 단조가 멈춥니다.</p>
             </>
           ) : (

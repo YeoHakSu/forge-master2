@@ -1,3 +1,7 @@
+import { TransferIn, TransferOut } from "./components/DeviceTransfer";
+import { EraPath, FieldDesk } from "./components/FieldDesk";
+import { forge, resolveLoot } from "./engine/forge";
+import { grades } from "./data/gameData";
 import { useEffect, useRef, useState } from "react";
 import {
   Anvil,
@@ -48,6 +52,7 @@ function Settings({ close }: { close: () => void }) {
         >
           지금 저장
         </button>
+        <TransferOut />
         <button onClick={exportSave}>세이브 JSON 내보내기</button>
         <button onClick={() => file.current?.click()}>JSON 불러오기</button>
         <input
@@ -98,6 +103,12 @@ function Settings({ close }: { close: () => void }) {
 export default function App() {
   const { game: g, change, storageError } = useGameEngine(),
     [tab, setTab] = useState(0),
+    [compact, setCompact] = useState(
+      () =>
+        matchMedia(
+          "(pointer:fine) and (max-width:650px) and (max-height:650px)",
+        ).matches,
+    ),
     [settings, setSettings] = useState(false),
     [evolution, setEra] = useState(-1),
     [toast, setToast] = useState(""),
@@ -116,6 +127,52 @@ export default function App() {
   useEffect(() => {
     main.current?.scrollTo(0, 0);
   }, [tab]);
+  const live = useRef({ g, tab, change, compact });
+  live.current = { g, tab, change, compact };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const x = live.current;
+      if (
+        e.repeat ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        document.querySelector("dialog[open]") ||
+        (e.target instanceof HTMLElement &&
+          e.target.closest("input,textarea,select,[contenteditable=true]"))
+      )
+        return;
+      if (
+        e.code === "Space" &&
+        (x.tab === 0 || x.compact) &&
+        !x.g.loot.length
+      ) {
+        e.preventDefault();
+        x.change((s) => forge(s));
+      }
+      if (x.g.loot.length && ["KeyE", "KeyS"].includes(e.code)) {
+        e.preventDefault();
+        x.change((s) => resolveLoot(s, e.code === "KeyE"));
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  useEffect(() => {
+    document.title = g.loot[0]
+      ? "◆ " + grades[g.loot[0].grade] + " 장비 확인 | 시대의 모루"
+      : "시대의 모루 | Epoch Forge";
+  }, [g.loot[0]]);
+  function focusUpgrade() {
+    setCompact(false);
+    setTab(0);
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLButtonElement>(".upgrade");
+      el?.scrollIntoView({ block: "nearest" });
+      el?.focus();
+    });
+  }
   const q = quests[g.quest],
     value = questValue(g),
     ready = q && value >= q.target;
@@ -133,7 +190,13 @@ export default function App() {
     g.gems >= 450,
   ];
   return (
-    <div className={"app " + (g.loot[0]?.grade >= 4 ? "rareFlash" : "")}>
+    <div
+      className={
+        "app " +
+        (compact ? "compact " : "") +
+        (g.loot[0]?.grade >= 4 ? "rareFlash" : "")
+      }
+    >
       <header>
         <div className="brand">
           <div className="brandMark">
@@ -145,6 +208,12 @@ export default function App() {
           </div>
         </div>
         <div className="topActions">
+          <a href="/?daily=today" title="동일 조건 일일 도전">
+            오늘의 도전
+          </a>
+          <button aria-pressed={compact} onClick={() => setCompact(!compact)}>
+            {compact ? "기본 보기" : "작은 창"}
+          </button>
           <button
             aria-label="효과음 전환"
             onClick={() =>
@@ -182,10 +251,17 @@ export default function App() {
         })}
       </div>
       <BattleScene />
+      <EraPath forge={focusUpgrade} />
       <button
         className={"guide " + (ready ? "ready" : "")}
-        disabled={!ready}
-        onClick={() => change(claim, "level")}
+        onClick={() => {
+          if (ready) change(claim, "level");
+          else if (q?.key === "level") focusUpgrade();
+          else {
+            setCompact(false);
+            setTab(q?.key === "skillPulls" ? 4 : q?.key === "petSlots" ? 1 : 0);
+          }
+        }}
       >
         <BookOpenCheck size={19} />
         <span>
@@ -201,24 +277,51 @@ export default function App() {
         </b>
         <ChevronRight size={15} />
       </button>
-      <main ref={main}>
-        {
-          [
-            <ForgeTab />,
-            <CompanionTab />,
-            <TechTab />,
-            <DungeonLeagueTab />,
-            <SummonTab />,
-          ][tab]
-        }
-        {g.note && (
-          <div className="log">
-            <Compass size={14} />
-            <span>{g.note}</span>
-          </div>
-        )}
-        {storageError && <p role="alert">{storageError}</p>}
-      </main>
+      {compact && (
+        <div className="compactActions">
+          <button
+            disabled={!!g.loot.length || g.hammers < 1}
+            onClick={() => change((x) => forge(x))}
+          >
+            망치질 · {g.hammers}
+          </button>
+          <button
+            onClick={() =>
+              change((x) => {
+                if (x.resumePending || x.auto) {
+                  x.auto = false;
+                  x.resumePending = false;
+                } else x.auto = true;
+              })
+            }
+          >
+            자동 단조 {g.auto || g.resumePending ? "끄기" : "켜기"}
+          </button>
+        </div>
+      )}
+      <div className="workspace">
+        <main ref={main}>
+          {
+            [
+              <ForgeTab />,
+              <CompanionTab />,
+              <TechTab />,
+              <DungeonLeagueTab />,
+              <SummonTab />,
+            ][tab]
+          }
+          {g.note && (
+            <div className="log">
+              <Compass size={14} />
+              <span>{g.note}</span>
+            </div>
+          )}
+          {storageError && <p role="alert">{storageError}</p>}
+        </main>
+        <aside className={g.loot.length ? "hasLoot" : ""}>
+          {g.loot.length ? <Loot /> : <FieldDesk />}
+        </aside>
+      </div>
       <nav>
         {tabs.map((n, i) => {
           const Icon = navIcons[i];
@@ -272,7 +375,7 @@ export default function App() {
       )}
       {evolution >= 0 && (
         <Dialog title="시대 진화" close={() => setEra(-1)}>
-          <div className="eraIcon">
+          <div className="eraIcon eraBloom">
             <Flame size={48} />
           </div>
           <h2>{eras[evolution]} 시대 개막</h2>
@@ -284,7 +387,7 @@ export default function App() {
           </button>
         </Dialog>
       )}
-      <Loot />
+      <TransferIn />
     </div>
   );
 }

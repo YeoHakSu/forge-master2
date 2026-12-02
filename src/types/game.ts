@@ -88,6 +88,12 @@ export interface Game {
   serial: number;
 }
 export interface World extends Game {
+  fillEmpty?: boolean;
+  autoResume?: boolean;
+  resumePending?: boolean;
+  protectOption?: boolean;
+  recent?: string[];
+  eraDrop?: number;
   dungeonKeys: number[];
   guard: number;
   fury: number;

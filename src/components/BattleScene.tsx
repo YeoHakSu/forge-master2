@@ -14,7 +14,14 @@ import { useGameEngine } from "../hooks/useGameEngine";
 import { spawn, stats } from "../engine/world";
 import type { World } from "../types/game";
 type Point = [number, number];
-function landscape(c: CanvasRenderingContext2D, g: World, t: number) {
+function landscape(
+  c: CanvasRenderingContext2D,
+  g: World,
+  t: number,
+  width: number,
+) {
+  c.save();
+  c.scale(width / 480, 1);
   const color = palette[g.era],
     sci = g.era >= 5;
   function shape(points: Point[], fill: string) {
@@ -200,6 +207,19 @@ function landscape(c: CanvasRenderingContext2D, g: World, t: number) {
         [x + 15, 154 + (i % 27)],
       ],
       "#413946",
+    );
+  }
+  c.restore();
+  const offset = (width - 480) / 2;
+  c.translate(offset, 0);
+  if (g.era >= 1) {
+    c.fillStyle = "#4e3a35";
+    c.fillRect(-offset + width * 0.17, 109, 12, 15);
+    circle(
+      -offset + width * 0.17 + 6,
+      118,
+      3.3 + Math.sin(t * 8) * 0.65,
+      "#ffb75e",
     );
   }
   const pulse = Math.max(0, 1 - g.combatTime / 0.24),
@@ -492,202 +512,207 @@ function landscape(c: CanvasRenderingContext2D, g: World, t: number) {
   }
   const boss = g.stage % 10 === 0 || g.activity?.mode === 2,
     approach = Math.max(0, 1 - (g.activity?.time ?? g.fight.elapsed) / 0.65);
-  figure(342 + approach * 85 + pulse * 5, 145 + stride, boss ? 1.25 : 1, () => {
-    if (g.activity?.mode === 0) {
-      shape(
-        [
-          [-27, -33],
-          [19, -36],
-          [28, -27],
-          [27, -3],
-          [-25, 0],
-        ],
-        "#a66a43",
-      );
-      shape(
-        [
-          [-27, -32],
-          [18, -36],
-          [28, -28],
-          [-17, -23],
-        ],
-        "#e5bc74",
-      );
-      c.fillStyle = "#473842";
-      c.fillRect(-25, -21, 52, 3);
-      c.fillStyle = "#efd197";
-      c.fillRect(-4, -22, 7, 9);
-      return;
-    }
-    if (g.activity?.mode === 3) {
-      shape(
-        [
-          [-10, -39],
-          [0, -44],
-          [15, -34],
-          [10, -18],
-          [-8, -17],
-        ],
-        "#807292",
-      );
-      shape(
-        [
-          [-8, -43],
-          [-4, -52],
-          [7, -50],
-          [10, -40],
-        ],
-        "#bfacbc",
-      );
-      shape(
-        [
-          [-8, -19],
-          [-1, -19],
-          [-6, -1],
-          [-16, -1],
-        ],
-        "#4a485a",
-      );
-      shape(
-        [
-          [3, -20],
-          [11, -19],
-          [18, -3],
-          [8, -2],
-        ],
-        "#514b5a",
-      );
-      shape(
-        [
-          [-5, -34],
-          [-12, -30],
-          [-39, -48],
-          [-29, -35],
-          [-12, -23],
-        ],
-        "#c7bed6",
-      );
-      return;
-    }
-    const hide =
-      g.activity?.mode === 0
-        ? "#ca9254"
-        : g.activity?.mode === 1
-          ? "#678775"
-          : color;
-    shape(
-      [
-        [-22, -26],
-        [-11, -42],
-        [8, -43],
-        [24, -30],
-        [23, -15],
-        [8, -10],
-        [-9, -14],
-        [-28, -17],
-      ],
-      hide,
-    );
-    shape(
-      [
-        [-24, -26],
-        [-31, -30],
-        [-35, -15],
-        [-23, -10],
-        [-12, -19],
-      ],
-      "#776c72",
-    );
-    shape(
-      [
-        [-24, -27],
-        [-36, -40],
-        [-30, -24],
-      ],
-      "#ead2a0",
-    );
-    shape(
-      [
-        [6, -39],
-        [18, -51],
-        [15, -34],
-      ],
-      "#c3a281",
-    );
-    shape(
-      [
-        [14, -16],
-        [24, -21],
-        [28, -4],
-        [16, 0],
-      ],
-      "#4c4753",
-    );
-    shape(
-      [
-        [-15, -18],
-        [-5, -15],
-        [-10, -2],
-        [-21, -2],
-      ],
-      "#5c5257",
-    );
-    shape(
-      [
-        [-14, -34],
-        [-2, -41],
-        [11, -37],
-        [2, -28],
-      ],
-      "#ddd2ad80",
-    );
-    circle(-26, -21, 2.2, "#ffbb67");
-    shape(
-      [
-        [-14, -32],
-        [-9, -37],
-        [-1, -34],
-        [-5, -26],
-      ],
-      "#e4b995",
-    );
-    shape(
-      [
-        [4, -34],
-        [16, -36],
-        [12, -26],
-        [4, -23],
-      ],
-      "#66565b",
-    );
-    shape(
-      [
-        [-3, -22],
-        [8, -27],
-        [6, -17],
-        [-6, -14],
-      ],
-      "#4a404a",
-    );
-    shape(
-      [
-        [-22, -17],
-        [-18, -16],
-        [-20, -11],
-      ],
-      "#eed3ab",
-    );
-    if (boss)
-      for (let i = 0; i < 3; i++)
+  figure(
+    342 + approach * (85 + Math.max(0, offset)) + pulse * 5,
+    145 + stride,
+    boss ? 1.25 : 1,
+    () => {
+      if (g.activity?.mode === 0) {
         shape(
           [
-            [-12 + i * 9, -39],
-            [-10 + i * 9, -53 - i * 2],
-            [-3 + i * 9, -40],
+            [-27, -33],
+            [19, -36],
+            [28, -27],
+            [27, -3],
+            [-25, 0],
           ],
-          "#f2c683",
+          "#a66a43",
         );
-  });
+        shape(
+          [
+            [-27, -32],
+            [18, -36],
+            [28, -28],
+            [-17, -23],
+          ],
+          "#e5bc74",
+        );
+        c.fillStyle = "#473842";
+        c.fillRect(-25, -21, 52, 3);
+        c.fillStyle = "#efd197";
+        c.fillRect(-4, -22, 7, 9);
+        return;
+      }
+      if (g.activity?.mode === 3) {
+        shape(
+          [
+            [-10, -39],
+            [0, -44],
+            [15, -34],
+            [10, -18],
+            [-8, -17],
+          ],
+          "#807292",
+        );
+        shape(
+          [
+            [-8, -43],
+            [-4, -52],
+            [7, -50],
+            [10, -40],
+          ],
+          "#bfacbc",
+        );
+        shape(
+          [
+            [-8, -19],
+            [-1, -19],
+            [-6, -1],
+            [-16, -1],
+          ],
+          "#4a485a",
+        );
+        shape(
+          [
+            [3, -20],
+            [11, -19],
+            [18, -3],
+            [8, -2],
+          ],
+          "#514b5a",
+        );
+        shape(
+          [
+            [-5, -34],
+            [-12, -30],
+            [-39, -48],
+            [-29, -35],
+            [-12, -23],
+          ],
+          "#c7bed6",
+        );
+        return;
+      }
+      const hide =
+        g.activity?.mode === 0
+          ? "#ca9254"
+          : g.activity?.mode === 1
+            ? "#678775"
+            : color;
+      shape(
+        [
+          [-22, -26],
+          [-11, -42],
+          [8, -43],
+          [24, -30],
+          [23, -15],
+          [8, -10],
+          [-9, -14],
+          [-28, -17],
+        ],
+        hide,
+      );
+      shape(
+        [
+          [-24, -26],
+          [-31, -30],
+          [-35, -15],
+          [-23, -10],
+          [-12, -19],
+        ],
+        "#776c72",
+      );
+      shape(
+        [
+          [-24, -27],
+          [-36, -40],
+          [-30, -24],
+        ],
+        "#ead2a0",
+      );
+      shape(
+        [
+          [6, -39],
+          [18, -51],
+          [15, -34],
+        ],
+        "#c3a281",
+      );
+      shape(
+        [
+          [14, -16],
+          [24, -21],
+          [28, -4],
+          [16, 0],
+        ],
+        "#4c4753",
+      );
+      shape(
+        [
+          [-15, -18],
+          [-5, -15],
+          [-10, -2],
+          [-21, -2],
+        ],
+        "#5c5257",
+      );
+      shape(
+        [
+          [-14, -34],
+          [-2, -41],
+          [11, -37],
+          [2, -28],
+        ],
+        "#ddd2ad80",
+      );
+      circle(-26, -21, 2.2, "#ffbb67");
+      shape(
+        [
+          [-14, -32],
+          [-9, -37],
+          [-1, -34],
+          [-5, -26],
+        ],
+        "#e4b995",
+      );
+      shape(
+        [
+          [4, -34],
+          [16, -36],
+          [12, -26],
+          [4, -23],
+        ],
+        "#66565b",
+      );
+      shape(
+        [
+          [-3, -22],
+          [8, -27],
+          [6, -17],
+          [-6, -14],
+        ],
+        "#4a404a",
+      );
+      shape(
+        [
+          [-22, -17],
+          [-18, -16],
+          [-20, -11],
+        ],
+        "#eed3ab",
+      );
+      if (boss)
+        for (let i = 0; i < 3; i++)
+          shape(
+            [
+              [-12 + i * 9, -39],
+              [-10 + i * 9, -53 - i * 2],
+              [-3 + i * 9, -40],
+            ],
+            "#f2c683",
+          );
+    },
+  );
   if (g.loadout.pets.length && g.petTime < 0.3) {
     for (let j = 0; j < g.loadout.pets.length; j++) {
       const progress = g.petTime / 0.3;
@@ -769,8 +794,8 @@ export default function BattleScene() {
           el.width = w;
           el.height = h;
         }
-        ctx.setTransform(w / 480, 0, 0, h / 186, 0, 0);
-        landscape(ctx, current.current, ms / 1000);
+        ctx.setTransform(h / 186, 0, 0, h / 186, 0, 0);
+        landscape(ctx, current.current, ms / 1000, (w * 186) / h);
       }
       raf = requestAnimationFrame(draw);
     };

@@ -181,6 +181,13 @@ export function validate(raw: unknown): World {
     throw Error("저장 파일 형식이 다릅니다.");
   const g = raw as World,
     template = fresh();
+  if (
+    g.recent !== undefined &&
+    (!Array.isArray(g.recent) ||
+      g.recent.length > 4 ||
+      !g.recent.every((s) => typeof s === "string" && s.length < 160))
+  )
+    throw Error("획득 기록 오류");
   function shape(a: unknown, b: unknown): boolean {
     if (typeof b === "number")
       return typeof a === "number" && Number.isFinite(a) && Math.abs(a) < 1e100;

@@ -111,7 +111,7 @@ export function useEngineProvider() {
   }
   function soundEvents(g: World, old: number, lvl: number, cue?: Cue) {
     if (g.serial !== old)
-      play(g.loot.some((x) => x.grade >= 4) ? "rare" : "hammer", g.mute);
+      play(g.loot.some((x) => x.grade >= 4) ? "rare" : "hammer", g.mute, g.era);
     else if (lvl !== g.level) play("level", g.mute);
     else if (cue) play(cue, g.mute);
   }

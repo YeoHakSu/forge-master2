@@ -1,7 +1,7 @@
 import { Gem, Boxes, Ticket, Hammer } from "lucide-react";
 import { useGameEngine } from "../hooks/useGameEngine";
-import { groups, drawLevel } from "../data/gameData";
-import { summon } from "../engine/growth";
+import { groups, drawLevel, cap, catalog } from "../data/gameData";
+import { summon, equipUnit } from "../engine/growth";
 import { hammerCap } from "../engine/world";
 import { groupName } from "./CompanionTab";
 import { Title } from "./Controls";
@@ -42,6 +42,27 @@ export default function SummonTab() {
               );
             })}
           </div>
+          {g.pulls[k] > 0 &&
+            g.loadout[k].length < cap[k] &&
+            g[k].some((v, i) => v.level && !g.loadout[k].includes(i)) && (
+              <button
+                onClick={() =>
+                  change((x) => {
+                    const found = x[k]
+                      .map((v, i) => ({ i, level: v.level }))
+                      .filter((v) => v.level && !x.loadout[k].includes(v.i))
+                      .sort((a, b) => b.level - a.level || b.i - a.i);
+                    const picked = found.slice(0, cap[k] - x.loadout[k].length);
+                    picked.forEach((v) => equipUnit(x, k, v.i));
+                    x.note =
+                      picked.map((v) => catalog[k][v.i].name).join(" · ") +
+                      " 편성 완료";
+                  })
+                }
+              >
+                빈 슬롯에 바로 편성
+              </button>
+            )}
         </article>
       ))}
       <article className="card">

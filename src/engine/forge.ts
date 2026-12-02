@@ -1,16 +1,23 @@
-import { mult, odds, zero } from "../data/gameData.ts";
+import {
+  mult,
+  odds,
+  zero,
+  materials,
+  grades,
+  slots,
+} from "../data/gameData.ts";
 import { cp, evolve, stats, upgradeCost } from "./world.ts";
 import type { World, Item, Stats } from "../types/game.ts";
 export const sale = (item: Item) =>
   Math.ceil(8 * mult[item.grade] * item.level);
-function roll(g: World): Item {
-  let pick = Math.random(),
+export function roll(g: World, random = Math.random): Item {
+  let pick = random(),
     grade = 0;
   const weights = odds(g.level);
   while (grade < 8 && pick > weights[grade]) pick -= weights[grade++];
   if (g.forged === 7) grade = Math.max(3, grade);
-  const slot = Math.floor(Math.random() * 8),
-    base = 10 * 1.22 ** g.level * mult[grade] * (0.9 + 0.2 * Math.random());
+  const slot = Math.floor(random() * 8),
+    base = 10 * 1.22 ** g.level * mult[grade] * (0.9 + 0.2 * random());
   const s = zero();
   s.atk = Math.round(base * (slot === 0 ? 1 : 0.32));
   s.hp = Math.round(base * (slot === 2 ? 6 : 2));
@@ -28,7 +35,7 @@ function roll(g: World): Item {
     i < (grade >= 6 ? 3 : grade >= 4 ? 2 : grade >= 2 ? 1 : 0);
     i++
   ) {
-    const k = options.splice(Math.floor(Math.random() * options.length), 1)[0];
+    const k = options.splice(Math.floor(random() * options.length), 1)[0];
     s[k] = (0.01 + 0.005 * grade) * (["critDmg", "skill"].includes(k) ? 3 : 1);
   }
   return { slot, grade, level: g.level, era: g.era, stats: s };
@@ -49,15 +56,46 @@ export function forge(g: World, auto = false) {
   ) {
     const item = roll(g),
       delta = cp(stats(g, item)) - cp(stats(g));
+    const old = g.gear[item.slot];
+    const newOption = bonusKeys.some(
+      (k) => item.stats[k] > 0 && !old?.stats[k],
+    );
+    if (item.grade >= 3 || g.eraDrop !== g.era + 1) {
+      g.recent = [
+        materials[item.era] +
+          " " +
+          slots[item.slot] +
+          " · " +
+          grades[item.grade],
+        ...(g.recent || []),
+      ].slice(0, 4);
+    }
+    const firstEra = g.eraDrop !== g.era + 1;
+    g.eraDrop = g.era + 1;
+    if (
+      auto &&
+      !g.loot.length &&
+      !old &&
+      g.fillEmpty !== false &&
+      item.grade < g.filter &&
+      !firstEra
+    ) {
+      g.loot.push(item);
+      resolveLoot(g, true);
+      continue;
+    }
     if (
       auto &&
       item.grade < g.filter &&
+      !firstEra &&
+      !(newOption && g.protectOption !== false) &&
       delta <= 0 &&
       (!g.filterDrop || delta < 0)
     )
       sell(g, item);
     else {
       g.loot.push(item);
+      if (auto) g.resumePending = true;
       g.auto = false;
     }
   }
@@ -68,13 +106,26 @@ export function resolveLoot(g: World, equip: boolean) {
   if (equip) {
     const old = g.gear[item.slot],
       hp = stats(g).hp;
+    const before = stats(g);
     if (old) sell(g, old);
     g.gear[item.slot] = item;
+    const increase = Math.round(stats(g).atk - before.atk);
+    g.note =
+      materials[item.era] +
+      " " +
+      slots[item.slot] +
+      " 장착 · 공격 " +
+      (increase >= 0 ? "+" : "") +
+      increase;
     g.fight.hp = Math.max(
       1,
       Math.min(stats(g).hp, g.fight.hp + stats(g).hp - hp),
     );
   } else sell(g, item);
+  if (!g.loot.length && g.resumePending) {
+    g.auto = g.autoResume !== false;
+    g.resumePending = false;
+  }
 }
 export function improve(g: World, now: number) {
   if (g.forgeEnd) {
@@ -93,3 +144,12 @@ export function improve(g: World, now: number) {
   }
   evolve(g);
 }
+
+export const bonusKeys: (keyof Stats)[] = [
+  "speed",
+  "dodge",
+  "drain",
+  "skill",
+  "crit",
+  "critDmg",
+];

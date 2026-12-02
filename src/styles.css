@@ -1033,3 +1033,312 @@ progress {
 .skillBoss meter {
   height: 7px;
 }
+.workspace {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  position: relative;
+}
+.workspace main {
+  width: 100%;
+  min-width: 0;
+}
+.workspace aside {
+  display: none;
+}
+.topActions > a,
+.topActions button[aria-pressed] {
+  font-size: 11px;
+  color: #e3bd93;
+}
+.eraPath {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 15px;
+  background: #252930;
+  border-bottom: 1px solid #434049;
+  font-size: 11px;
+}
+.eraPath strong,
+.eraPath button {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.eraPath strong {
+  color: #facd94;
+}
+.eraPath button {
+  color: #d2c8b8;
+}
+.lootPanel,
+.fieldDesk {
+  padding: 16px;
+  background: linear-gradient(135deg, #302c30, #21232d);
+  border: 1px solid #77604c;
+  border-radius: 10px;
+}
+.lootPanel details {
+  margin: 7px 0;
+}
+.lootPanel summary {
+  font-size: 12px;
+  color: #e8c79c;
+  cursor: pointer;
+}
+.compareBasics {
+  font-size: 13px;
+  margin: 6px 0;
+}
+.lootPanel > .actions {
+  position: sticky;
+  bottom: 0;
+  background: #28252b;
+  padding: 4px 0;
+}
+.lootPanel .actions button {
+  min-height: 40px;
+}
+.workspace aside.hasLoot {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  max-height: 100%;
+  overflow: auto;
+  box-shadow: 0 -7px 20px #0e0d1277;
+  border-radius: 12px 12px 0 0;
+}
+.lootHero {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  text-align: left;
+  column-gap: 6px;
+}
+.lootHero svg {
+  grid-row: span 2;
+  width: 32px;
+}
+.lootHero h2 {
+  font-size: 17px;
+}
+.dailyLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 12px;
+  background: #43352d;
+  border: 1px solid #715741;
+  border-radius: 6px;
+}
+.dailyLink p,
+.fieldDesk p {
+  font-size: 12px;
+  color: #c7beb5;
+  margin: 7px 0;
+}
+.dailyLink a {
+  white-space: nowrap;
+  color: #ffd496;
+}
+.fieldDesk > small {
+  font-size: 10px;
+  color: #d6ad80;
+  letter-spacing: 1px;
+}
+.fieldDesk > small:last-child {
+  display: block;
+  margin-top: 19px;
+}
+.firstStrike .halo,
+.eraBloom {
+  animation: questGlow 0.85s ease-in-out 2 alternate;
+}
+.transfer img {
+  margin: 8px auto;
+  max-width: 100%;
+  background: white;
+}
+.transfer input {
+  width: 100%;
+  font-size: 12px;
+}
+.dailyPage {
+  max-width: 680px;
+  margin: auto;
+  min-height: 100dvh;
+  background: linear-gradient(150deg, #24232e, #191a22);
+}
+.dailyPage header {
+  gap: 8px;
+  border-bottom: 1px solid #564739;
+}
+.dailyPage header a,
+.dailyPage a {
+  color: var(--amber);
+}
+.dailyPage header b {
+  margin-right: auto;
+}
+.dailyPage main {
+  padding: clamp(20px, 5vw, 40px);
+}
+.dailyPage h1 {
+  font-size: clamp(24px, 4vw, 35px);
+  font-weight: bold;
+  margin: 10px 0;
+}
+.dailyPage p {
+  color: #bcb6b2;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.dailyCard {
+  padding: 24px;
+  text-align: center;
+  border: 1px solid #73583e;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at 50% 40%, #7e573a55, transparent 75%), #28262d;
+}
+.dailyCard svg {
+  margin: 12px auto;
+  color: #e2b786;
+}
+.dailyPage .friend {
+  color: #9ad8bd;
+}
+@media (min-width: 760px) {
+  .app {
+    max-width: 1120px;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.9fr);
+  }
+  .workspace aside,
+  .workspace aside.hasLoot {
+    display: block;
+    position: static;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 18px;
+    border-left: 1px solid #43414a;
+    overflow: auto;
+    background: #1c1e27;
+  }
+  .workspace main {
+    padding: 18px 24px;
+  }
+  .scene {
+    flex-basis: clamp(150px, 28dvh, 290px);
+  }
+  .rack button {
+    height: 39px;
+  }
+  .workbench {
+    grid-template-columns: 75px 1fr 75px;
+  }
+  .anvilArt {
+    width: 178px;
+    height: 128px;
+  }
+  .strike {
+    height: 170px;
+  }
+  .eraPath {
+    justify-content: center;
+    gap: 32px;
+  }
+  .guide span {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .wallet {
+    justify-content: center;
+    gap: clamp(24px, 7vw, 80px);
+  }
+  .app > nav {
+    max-height: 58px;
+  }
+  .lootPanel {
+    border-radius: 9px;
+  }
+  .topActions {
+    gap: 16px;
+  }
+  body:before,
+  body:after {
+    display: none;
+  }
+  .lootHero {
+    display: block;
+    text-align: center;
+  }
+  .lootHero svg {
+    width: 44px;
+  }
+}
+.app.compact {
+  max-width: 540px;
+}
+.compact .workspace {
+  display: block;
+  flex: 1;
+  overflow: auto;
+}
+.compact main,
+.compact nav,
+.compact .guide {
+  display: none;
+}
+.compact .workspace aside,
+.compact .workspace aside.hasLoot {
+  display: block;
+  position: static;
+  padding: 12px;
+  border: 0;
+  box-shadow: none;
+}
+.compact .scene {
+  flex-basis: 30dvh;
+}
+.compact .eraPath {
+  gap: 6px;
+  justify-content: space-between;
+}
+.compact .wallet {
+  gap: 12px;
+  justify-content: space-between;
+}
+.compact .fieldDesk .dailyLink {
+  display: none;
+}
+.compact .topActions {
+  gap: 4px;
+}
+.compactActions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px;
+  background: #332d2d;
+}
+.compactActions button {
+  color: #f5cfa0;
+}
+.dailyRecords {
+  border-top: 1px solid #514647;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.dailyPage .actions button {
+  min-height: 44px;
+}
