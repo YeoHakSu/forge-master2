@@ -1,3 +1,4 @@
+import { comparison, compareRows } from "../engine/gearCompare";
 import { PITY } from "../engine/legacy";
 import { useState, type CSSProperties } from "react";
 import {
@@ -121,80 +122,71 @@ function AnvilArt({ era }: { era: number }) {
     </svg>
   );
 }
-function details(item: Item, other?: Item | null) {
-  return (Object.keys(statNames) as (keyof Stats)[])
-    .filter((k) => item.stats[k] || other?.stats[k])
-    .map((k) => {
-      const base = ["atk", "hp", "def"].includes(k),
-        v = item.stats[k],
-        d = v - (other?.stats[k] || 0),
-        fmt = (x: number) => (base ? num(x) : +(x * 100).toFixed(1) + "%");
-      return (
-        <div key={k} className="statRow">
-          <span>{statNames[k]}</span>
-          <b>{fmt(v)}</b>
-          <em className={d < 0 ? "down" : "up"}>
-            {d === 0 ? "—" : (d > 0 ? "▲ " : "▼ ") + fmt(Math.abs(d))}
-          </em>
-        </div>
-      );
-    });
+const flat = (key: keyof Stats) => key === "atk" || key === "hp" || key === "def";
+const precise = (n: number) => Math.abs(n) > 0 && Math.abs(n) < .1 ? (n < 0 ? "−<0.1" : "<0.1") : Number(n.toFixed(1)).toLocaleString("ko-KR");
+const unitValue = (k: keyof Stats, n: number, delta = false) =>
+  flat(k) ? precise(n) : precise(n * 100) + (delta ? "pp" : "%");
+function signed(n: number, format = precise) {
+  return n === 0 ? "변화 없음" : (n < 0 ? "−" : "+") + format(Math.abs(n));
+}
+function StatComparison({rows, name}: {rows:ReturnType<typeof compareRows>; name:string}) {
+  return rows.length ? <table className="gearCompareTable" aria-label={name}>
+    <thead><tr><th scope="col">능력</th><th scope="col">현재</th><th scope="col">장착 후</th><th scope="col">차이</th></tr></thead>
+    <tbody>{rows.map(({key, previous, next, delta})=><tr key={key}>
+      <th scope="row">{statNames[key]}</th><td>{unitValue(key,previous)}</td><td>{unitValue(key,next)}</td>
+      <td className={delta<0?"down":delta>0?"up":"neutral"}>{signed(delta,n=>unitValue(key,n,true))}</td>
+    </tr>)}</tbody>
+  </table> : <p>변동되는 능력치가 없습니다.</p>;
+}
+const perkLabel = (perk:ReturnType<typeof itemPerk>) => perk ? statNames[perk.key]+" +"+precise(perk.rate*100)+(flat(perk.key)?"%":"pp") : "없음";
+function EquipCard({item,label,slot}:{item:Item|null;label:string;slot:number}) {
+  const Icon=itemIcons[slot];
+  return <div className="gearCompareCard" style={{"--gear-tint":item ? colors[item.grade] : "#97a3b1"} as CSSProperties}>
+    <Icon size={20} aria-hidden="true"/><div><small>{label}</small>
+    <strong>{item ? itemTitle(item) : "빈 "+slots[slot]+" 슬롯"}</strong>
+    {item && <small>{grades[item.grade]} · Lv.{item.level} · {eras[item.era]}</small>}</div>
+  </div>;
 }
 export function Loot() {
-  const { game: g, change } = useGameEngine(),
-    x = g.loot[0],
-    [info, setInfo] = useState(false);
+  const {game:g, change}=useGameEngine();
+  const x=g.loot[0];
+  const [selection,setSelection]=useState<Item|null>(null);
   if (!x) return null;
-  const Icon = itemIcons[x.slot],
-    d = cp(stats(g, x)) - cp(stats(g));
-  return (
-    <section className={"lootPanel " + (x.grade >= 4 ? "rareLoot" : "")} style={{ "--loot-color": colors[x.grade] } as CSSProperties} aria-label="단조 결과">
-      <button
-        className="lootSummary"
-        aria-label="장비 상세 비교"
-        onClick={() => setInfo(true)}
-      >
-        <Icon size={24} style={{ color: colors[x.grade] }} />
-        <span>
-          <small style={{ color: colors[x.grade] }}>
-            {grades[x.grade]} · Lv.{x.level}
-          </small>
-          <b>
-            {itemTitle(x)}
-          </b>
-        </span>
-        <em className={d < 0 ? "down" : "up"}>
-          {d < 0 ? "▼" : "▲"} {num(Math.abs(d))} CP
-        </em>
-        <span aria-hidden="true">ⓘ</span>
-      </button>
-      {info && (
-        <Dialog title="장비 상세 비교" close={() => setInfo(false)}>
-          <h3>
-            {itemTitle(x)}
-          </h3>
-          <p>
-            전투력 {num(cp(stats(g)))} → {num(cp(stats(g, x)))}
-          </p>
-          {details(x, g.gear[x.slot])}
-          {itemPerk(x) && <p className="perkText">고유 효과 · {statNames[itemPerk(x)!.key]} +{itemPerk(x)!.rate * 100}%</p>}
-          {setBonus(g,x) !== setBonus(g) && <p>시대 세트 효과: {Math.round(setBonus(g)*100)}% → {Math.round(setBonus(g,x)*100)}%</p>}
-          <p>장착하면 교체한 장비는 자동 판매됩니다.</p>
-        </Dialog>
-      )}
-      <div className="actions">
-        <button onClick={() => change((s) => resolveLoot(s, false))}>
-          판매 · {num(sale(x))} G
-        </button>
-        <button
-          className="primary"
-          onClick={() => change((s) => resolveLoot(s, true))}
-        >
-          장착하기
-        </button>
+  const view = comparison(g,x);
+  const {current,deltaCP}=view;
+  const Icon=itemIcons[x.slot];
+  const info = selection===x;
+  const apply = (equip:boolean) => {setSelection(null); change(s=>resolveLoot(s,equip));};
+  return <section className={"lootPanel "+(x.grade>=4?"rareLoot":"")} style={{"--loot-color":colors[x.grade]} as CSSProperties} aria-label="단조 결과">
+    <button className="lootSummary" aria-label="장비 상세 비교" aria-haspopup="dialog" onClick={()=>setSelection(x)}>
+      <Icon size={24} style={{color:colors[x.grade]}} aria-hidden="true"/>
+      <span><small style={{color:colors[x.grade]}}>{grades[x.grade]} · Lv.{x.level} · {slots[x.slot]}</small><b>{itemTitle(x)}</b></span>
+      <em className={deltaCP<0?"down":deltaCP>0?"up":"neutral"}>전투력 {signed(deltaCP)}</em>
+      <span aria-hidden="true">ⓘ</span>
+    </button>
+    {g.loot.length>1 && <p className="gearWaiting">확인할 장비 {g.loot.length}개</p>}
+    <div className="actions">
+      <button onClick={()=>apply(false)}>판매 · {num(view.selling)} G</button>
+      <button className="primary" onClick={()=>apply(true)}>{current ? "교체 장착" : "빈 슬롯 장착"}</button>
+    </div>
+    {info && <Dialog title="장비 상세 비교" close={()=>setSelection(null)}>
+      <div className="gearCompareCards"><EquipCard item={current} label="현재 장비" slot={x.slot}/><EquipCard item={x} label="새 장비" slot={x.slot}/></div>
+      <p className="gearCp">예상 전투력 <b>{num(view.beforeCP)} → {num(view.afterCP)}</b> <em className={deltaCP<0?"down":deltaCP>0?"up":"neutral"}>{signed(deltaCP)}</em></p>
+      <h3>캐릭터 능력치 변화</h3>
+      <StatComparison rows={view.total} name="캐릭터의 실제 능력치 비교"/>
+      {(view.oldPerk || view.newPerk) && <p>장비 고유 효과: {perkLabel(view.oldPerk)} → {perkLabel(view.newPerk)}{g.cleared<4?" · 1-4 돌파 후 적용":""}</p>}
+      {(view.oldSet!==0 || view.newSet!==0) && <p>시대 세트(공격·체력): +{Math.round(view.oldSet*100)}% → +{Math.round(view.newSet*100)}%</p>}
+      <details className="gearRaw"><summary>장비 자체 옵션 보기</summary>
+        <StatComparison rows={view.raw} name="장비 자체 옵션 비교"/>
+        <small>pp는 두 퍼센트 수치의 차이입니다.</small>
+      </details>
+      <p>{current ? "교체하면 기존 장비가 "+num(view.replacing)+" G에 판매됩니다." : "빈 슬롯에 장착하므로 판매되는 장비가 없습니다."}</p>
+      <div className="actions gearModalActions">
+        <button onClick={()=>apply(false)}>판매 · {num(view.selling)} G</button>
+        <button className="primary" onClick={()=>apply(true)}>{current?"교체 장착":"빈 슬롯 장착"}</button>
       </div>
-    </section>
-  );
+    </Dialog>}
+  </section>;
 }
 export default function ForgeTab() {
   const { game: g, change } = useGameEngine(),
@@ -212,8 +204,9 @@ export default function ForgeTab() {
           return (
             <button
               key={label}
-              title={label}
-              aria-label={label}
+              title={it ? itemTitle(it) : label+" 비어 있음"}
+              aria-label={label+" · "+(it ? grades[it.grade]+" Lv."+it.level : "비어 있음")}
+              aria-haspopup="dialog"
               onClick={() => setSlot(i)}
               style={{ color: it ? colors[it.grade] : undefined }}
             >
@@ -237,7 +230,7 @@ export default function ForgeTab() {
           전투력 <b>{num(cp(s))}</b> ⓘ
         </button>
       </div>
-      {g.legacy && <div className="pityLine" title="전설 이상 장비 획득 시 초기화"><span>전설 이상 확정까지 <b>{PITY-g.legacy.pity}회</b></span><progress max={PITY} value={g.legacy.pity}/></div>}
+      {g.legacy && <div className="pityLine" title="전설 이상 장비 획득 시 초기화"><span>{g.legacy.pity>=PITY-1 ? "다음 단조에서 전설 이상 확정" : "전설 이상 확정까지 "+(PITY-g.legacy.pity)+"회 이내"}</span><progress aria-label="전설 확정 진행도" max={PITY} value={g.legacy.pity}/></div>}
       <div className="forgeCore">
         <div className="workbench">
           <button
@@ -253,7 +246,7 @@ export default function ForgeTab() {
             <strong>
               <Hammer size={14} /> 망치질
             </strong>
-            <small>망치 1개 소모</small>
+            <small>{g.loot.length ? "새 장비 처리 후 단조" : !g.hammers ? "사용할 망치가 없습니다" : "망치 1개 소모"}</small>
           </button>
         </div>
         <div className="tools">
@@ -270,6 +263,7 @@ export default function ForgeTab() {
             />{" "}
             자동 단조
           </label>
+          {g.resumePending && <small className="forgeAutoState">장비 처리 대기 중</small>}
         </div>
         <button
           className="upgrade"
@@ -310,6 +304,7 @@ export default function ForgeTab() {
               <p>
                 숙련 Lv.{1 + Math.floor(Math.sqrt(g.xp / 40))} · EXP {num(g.xp)}
               </p>
+              <p>전투력은 장비 비교용 추정치이며, 승리를 보장하지 않습니다.</p>
               <p>시대 세트 보너스: 공격·체력 +{Math.round(setBonus(g)*100)}%</p>
               <div className="statRow"><span>공격 속도</span><b>+{Math.round(s.speed*100)}%</b></div>
               <div className="statRow"><span>치명 확률 / 피해</span><b>{Math.round(s.crit*100)}% / +{Math.round(s.critDmg*100)}%</b></div>
@@ -389,7 +384,7 @@ export default function ForgeTab() {
                   </label>
                 </p>
               ))}
-              <p>보호 등급 이상이거나 전투력이 오르면 자동 단조가 멈춥니다.</p>
+              <p>현재 시대 첫 장비와 보호 등급 이상은 확인을 기다립니다. 보호 등급 미만은 위 설정에 따라 자동 장착·판매될 수 있습니다.</p>
             </>
           ) : (
             <>
@@ -411,7 +406,7 @@ export default function ForgeTab() {
                   <b>{+(p * 100).toFixed(6)}%</b>
                 </div>
               ))}
-              <small>첫 7번째 단조는 영웅 이상 보장입니다.</small>
+              <small>기본 등급 확률입니다. 첫 7번째 단조(영웅 이상)와 누적 전설 보장은 별도입니다.</small>
             </>
           )}
         </Dialog>
@@ -424,7 +419,8 @@ export default function ForgeTab() {
                 {materials[equipped.era]} {slots[slot]} ·{" "}
                 {grades[equipped.grade]}
               </h3>
-              {details(equipped, { ...equipped, stats: zero() })}
+              <p>{eras[equipped.era]} 시대 · Lv.{equipped.level}</p>
+              <dl className="gearEquippedStats">{compareRows(zero(),equipped.stats,false).map(({key,next})=><div key={key}><dt>{statNames[key]}</dt><dd>{unitValue(key,next)}</dd></div>)}</dl>
               {itemPerk(equipped) && <p className="perkText">고유 효과 · {statNames[itemPerk(equipped)!.key]} +{itemPerk(equipped)!.rate * 100}%</p>}
             </>
           ) : (

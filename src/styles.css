@@ -1588,3 +1588,27 @@ dialog { overscroll-behavior: contain; }
   .wallet > span { gap: 2px; padding-inline: 3px; }
   .wallet > span > svg { width: 12px; }
 }
+
+/* V3: compare the decision on the same screen as the result. */
+.gearCompareCards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.gearCompareCard { display:flex; gap:6px; align-items:center; min-width:0; border:1px solid color-mix(in srgb,var(--gear-tint) 60%,#303744); border-radius:8px; padding:8px 6px; background:#242a35; }
+.gearCompareCard svg { color:var(--gear-tint); flex:none; }
+.gearCompareCard small,.gearCompareCard strong { display:block; overflow-wrap:anywhere; }
+.gearCompareCard small { font-size:10px; }
+.gearCompareCard strong { color:#f6ead9; font-size:12px; }
+.gearCp { display:flex; flex-wrap:wrap; gap:6px; align-items:baseline; }
+.gearCp b { color:#f6ead9; }
+.gearCompareTable { width:100%; border-collapse:collapse; margin:5px 0 10px; font-size:11px; font-variant-numeric:tabular-nums; }
+.gearCompareTable th,.gearCompareTable td { text-align:right; padding:5px 2px; border-bottom:1px solid #ffffff22; }
+.gearCompareTable th:first-child { text-align:left; }
+.gearCompareTable thead th { color:#c3cbd8; font-weight:600; }
+.gearCompareTable td:last-child { font-weight:700; }
+.neutral { color:#c5ced7; }
+.gearRaw summary { cursor:pointer; font-size:12px; padding:8px 0; }
+.gearModalActions button { min-height:44px; flex:1; }
+.gearWaiting { color:#c9ced8; font-size:11px; margin:3px 0; }
+.gearEquippedStats > div { display:flex; justify-content:space-between; border-bottom:1px solid #ffffff22; padding:5px 0; font-size:12px; }
+.gearEquippedStats dd { margin:0; color:#ffe3ad; font-variant-numeric:tabular-nums; }
+.forgeAutoState { color:#ecd194; font-size:10px; }
+/* A short landscape panel must scroll through both the card and its actions. */
+.lootPanel > .actions { position:static; }
