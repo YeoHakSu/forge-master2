@@ -1612,3 +1612,38 @@ dialog { overscroll-behavior: contain; }
 .forgeAutoState { color:#ecd194; font-size:10px; }
 /* A short landscape panel must scroll through both the card and its actions. */
 .lootPanel > .actions { position:static; }
+
+/* Expedition roster: compact rows, with independent controls over the grid. */
+.crewFormation { border:1px solid #554f64; border-radius:13px; padding:10px; margin:8px 0; background:#252133; }
+.crewHead,.crewPairs li,.crewPreview dl div { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.crewSlotBar { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:5px; margin-top:6px; }
+.crewSlotBar button { display:grid; min-height:48px; min-width:0; place-items:center; padding:3px 1px; }
+.crewSlotBar small { text-align:center; line-height:1.15; font-size:.71rem; overflow-wrap:anywhere; }
+.crewSlotBar span { color:#f6bc77; }
+.crewFilter { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:8px 0; }
+.crewFilter button,.crewReplace button { min-height:44px; }
+.crewFilter [aria-pressed=true],.crewReplace [aria-pressed=true] { border-color:#e2a868; background:#4e3752; }
+.crewEmpty { padding:10px; color:#e1d5e9; }
+.crewCollection button { min-height:65px; }
+.crewPairs { margin:6px 0; padding:0; list-style:none; }
+.crewPairs li { padding:6px 0; border-bottom:1px solid #51465d; }
+.crewPairs li b { text-align:right; }
+.crewState { text-align:center; font-weight:800; }
+.crewDetails p { line-height:1.45; margin:8px 0; }
+.crewReplace,.crewPreview { padding:8px; border:1px solid #59486b; border-radius:9px; margin-top:8px; }
+.crewReplace div { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.crewPreview dl { margin:5px 0 0; }
+.crewPreview dd { margin:0; text-align:right; }
+.crewFeedback { color:#e6bb82; }
+.crewFeedback:empty { display:none; }
+.crewActions button { min-height:44px; }
+.crewMilestone { display:grid; gap:3px; margin:6px 0; }
+.crewMilestone progress { width:100%; height:7px; accent-color:#efab6c; }
+.banner .actions button { min-height:44px; flex-direction:column; }
+.banner .actions button span { display:inline-flex; align-items:center; gap:4px; }
+@media (min-width:760px) {
+  .app:not(.forgeView) .workspace { grid-template-rows:minmax(0,1fr); }
+}
+@media (max-height:460px) and (orientation:landscape) {
+  .app:not(.forgeView):not(.compact) > .scene { min-height:85px; flex-basis:85px; }
+}

@@ -1,5 +1,6 @@
 import { cap, catalog, drawLevel, prereq } from "../data/gameData.ts";
 import { makeRivals, stats, cp, tier } from "./world.ts";
+import { drawQuote, strengthenQuote } from "./companions.ts";
 import type { World, Group } from "../types/game.ts";
 export function acquire(g: World, k: Group) {
   const exponent = 2.6 - 0.15 * drawLevel(g.pulls[k]),
@@ -24,13 +25,10 @@ export function acquire(g: World, k: Group) {
   return catalog[k][i].name;
 }
 export function summon(g: World, k: Group, n: 1 | 10) {
-  const ticket = k === "skills" && g.skillTickets >= n,
-    price = n === 1 ? 50 : 450;
-  if (ticket) g.skillTickets -= n;
-  else {
-    if (g.gems < price) return;
-    g.gems -= price;
-  }
+  const quote = drawQuote(g, k, n);
+  if (quote.missing) return;
+  if (quote.ticket) g.skillTickets -= quote.cost;
+  else g.gems -= quote.cost;
   const names = Array.from({ length: n }, () => acquire(g, k));
   g.note = names.join(" · ");
 }
@@ -43,16 +41,11 @@ export function equipUnit(g: World, k: Group, i: number) {
   else g.note = "먼저 한 슬롯을 해제하세요.";
 }
 export function strengthen(g: World, k: Group, i: number) {
+  const quote = strengthenQuote(g, k, i);
+  if (!quote.offered) return;
   const b = g[k][i];
-  if (!b?.level) return;
-  const price = b.level;
-  if (k === "mounts") {
-    if (g.stones < price) return;
-    g.stones -= price;
-  } else {
-    if (b.shards < price) return;
-    b.shards -= price;
-  }
+  if (k === "mounts") g.stones -= quote.cost;
+  else b.shards -= quote.cost;
   b.level++;
 }
 export function tech(g: World, i: number) {

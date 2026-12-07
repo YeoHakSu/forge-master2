@@ -1,12 +1,16 @@
+import { useState } from "react";
 import { Gem, Boxes, Ticket, Hammer } from "lucide-react";
 import { useGameEngine } from "../hooks/useGameEngine";
-import { groups, drawLevel, cap, catalog } from "../data/gameData";
+import { groups, cap, catalog } from "../data/gameData";
 import { summon, equipUnit } from "../engine/growth";
 import { hammerCap } from "../engine/world";
 import { groupName } from "./CompanionTab";
-import { Title } from "./Controls";
+import { drawQuote, nextDrawMilestone, summarizeDraw } from "../engine/companions";
+import type { Group } from "../types/game";
+import { Dialog, Title } from "./Controls";
 export default function SummonTab() {
   const { game: g, change } = useGameEngine();
+  const [result, setResult] = useState<{ k: Group; count: number; reward: number; units: ReturnType<typeof summarizeDraw> } | null>(null);
   return (
     <>
       <Title
@@ -19,25 +23,36 @@ export default function SummonTab() {
           </span>
         }
       />
-      {groups.map((k, i) => (
+      <p className="hint">스킬 티켓 {g.skillTickets}장 · 10회 소환이 가능한 만큼 티켓이 없으면 젬만 사용합니다.</p>
+      {groups.map((k, i) => {
+        const milestone = nextDrawMilestone(g.pulls[k]);
+        return (
         <article className={"banner banner" + i} key={k}>
           <div className="sigil">{["✧", "◈", "♞"][i]}</div>
           <small>
-            소환 Lv.{drawLevel(g.pulls[k])} · 누적 {g.pulls[k]}회
+            소환 Lv.{milestone.level} · 누적 {g.pulls[k]}회
           </small>
           <h2>{groupName[k]} 소환</h2>
+          <p className="crewMilestone">{milestone.remaining
+            ? <>다음 소환 레벨까지 {milestone.remaining}회 <progress aria-label="다음 소환 레벨 진행도" max={20} value={milestone.progress} /></>
+            : "소환 레벨 최대"}</p>
           <div className="actions">
             {([1, 10] as const).map((n) => {
-              const ticket = k === "skills" && g.skillTickets >= n,
-                price = n === 1 ? 50 : 450;
+              const quote = drawQuote(g, k, n);
               return (
-                <button
-                  key={n}
-                  disabled={!ticket && g.gems < price}
-                  onClick={() => change((x) => summon(x, k, n), "rare")}
+                <button key={n} disabled={quote.missing > 0}
+                  aria-label={groupName[k] + " " + n + "회 소환 · " + (quote.ticket ? "티켓 " : "젬 ") + quote.cost}
+                  onClick={() => change((x) => {
+                    const before = x[k].map((u) => ({ ...u }));
+                    const discovered = x.discoveries.length;
+                    const pulls = x.pulls[k];
+                    summon(x, k, n);
+                    if (x.pulls[k] > pulls) setResult({ k, count: n, units: summarizeDraw(before, x[k]),
+                      reward: 60 * (x.discoveries.length - discovered) });
+                  }, "rare")}
                 >
-                  {n}회 · {ticket ? <Ticket size={13} /> : <Gem size={13} />}{" "}
-                  {ticket ? n : price}
+                  <span>{n}회 · {quote.ticket ? <Ticket size={13} /> : <Gem size={13} />} {quote.cost}</span>
+                  {quote.missing > 0 && <small>{quote.missing}젬 부족</small>}
                 </button>
               );
             })}
@@ -60,11 +75,21 @@ export default function SummonTab() {
                   })
                 }
               >
-                빈 슬롯에 바로 편성
+                빈 자리에 편성 · 기존 편성 유지
               </button>
             )}
         </article>
-      ))}
+      ); })}
+      {result && <Dialog title={groupName[result.k] + " " + result.count + "회 소환 결과"} close={() => setResult(null)}>
+        {result.reward > 0 && <p>펫 도감 완성 보너스 · +{result.reward}젬</p>}
+        <ul className="crewPairs">
+          {result.units.map(({ index, unlocked, shards }) => <li key={index}>
+            <span>{catalog[result.k][index].name}</span>
+            <b>{unlocked ? "신규 " : ""}{shards ? "조각 +" + shards : ""}</b>
+          </li>)}
+        </ul>
+        <div className="actions crewActions"><button className="primary" onClick={() => setResult(null)}>결과 확인</button></div>
+      </Dialog>}
       <article className="card">
         <h3>
           <Boxes size={16} /> 보급 교환
