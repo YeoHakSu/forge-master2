@@ -197,15 +197,22 @@ export function questValue(g: World) {
       }[q.key]
     : 0;
 }
+export function questReward(g: World) {
+  if (!quests[g.quest]) return null;
+  const n = g.quest + 1;
+  return { gold: 45 + n * 4, gems: 35, hammers: Math.max(0, Math.min(4, hammerCap(g) - g.hammers)),
+    points: 2, keys: n % 3 === 0 && Math.min(...g.dungeonKeys) < 3 ? 1 : 0 };
+}
 export function claim(g: World) {
   const q = quests[g.quest];
   if (!q || questValue(g) < q.target) return;
+  const reward = questReward(g)!;
   g.quest++;
-  g.gold += 45 + g.quest * 4;
-  g.gems += 35;
-  g.hammers = Math.min(hammerCap(g), g.hammers + 4);
-  g.points += 2;
-  if (g.quest % 3 === 0) {
+  g.gold += reward.gold;
+  g.gems += reward.gems;
+  g.hammers += reward.hammers;
+  g.points += reward.points;
+  if (reward.keys) {
     const i = g.dungeonKeys.indexOf(Math.min(...g.dungeonKeys));
     g.dungeonKeys[i] = Math.min(3, g.dungeonKeys[i] + 1);
     g.keys = g.dungeonKeys.reduce((a, b) => a + b, 0);

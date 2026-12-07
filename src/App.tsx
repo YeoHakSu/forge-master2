@@ -29,7 +29,7 @@ import TechTab from "./components/TechTab";
 import DungeonLeagueTab from "./components/DungeonLeagueTab";
 import SummonTab from "./components/SummonTab";
 import { Dialog } from "./components/Controls";
-import { claim, questValue, hammerCap, upgradeCost, eraPerks } from "./engine/world";
+import { claim, questValue, questReward, hammerCap, upgradeCost, eraPerks } from "./engine/world";
 import { eras, quests, groups, prereq } from "./data/gameData";
 import { num } from "./utils/format";
 import type { Tab } from "./types/game";
@@ -47,7 +47,8 @@ function Settings({
   const { game: g, change, save, reset, restore, exportSave } = useGameEngine(),
     file = useRef<HTMLInputElement>(null),
     [message, set] = useState(""),
-    [confirm, setConfirm] = useState(false);
+    [confirm, setConfirm] = useState(false),
+    [pendingImport, setPendingImport] = useState<string | null>(null);
   return (
     <Dialog title="게임 설정" close={close}>
       <div className="settings">
@@ -57,8 +58,7 @@ function Settings({
         </button>
         <button
           onClick={() => {
-            save();
-            set("수동 저장을 요청했습니다.");
+            set(save() ? "이 기기에 진행을 저장했습니다." : "저장에 실패했습니다. JSON으로 백업해 주세요.");
           }}
         >
           지금 저장
@@ -67,6 +67,7 @@ function Settings({
         <button onClick={exportSave}>세이브 JSON 내보내기</button>
         <button onClick={() => file.current?.click()}>JSON 불러오기</button>
         <input
+          aria-label="세이브 JSON 파일"
           ref={file}
           type="file"
           accept=".json,application/json"
@@ -77,15 +78,23 @@ function Settings({
             if (!f) return;
             try {
               if (f.size > 1000000) throw Error("1MB 이하 파일을 선택하세요.");
-              restore(await f.text());
-              set("세이브를 불러왔습니다.");
+              const contents = await f.text();
+              const data: unknown = JSON.parse(contents);
+              if (!data || typeof data !== "object" || Array.isArray(data)) throw Error("세이브 JSON 형식이 아닙니다.");
+              setPendingImport(contents);
+              set("");
             } catch (err) {
               set(err instanceof Error ? err.message : "읽기 실패");
             }
             input.value = "";
           }}
         />
-        <button
+        {pendingImport !== null && <section className="settingsConfirm" aria-label="불러오기 확인">
+          <p>이 파일의 진행으로 현재 진행을 교체하시겠습니까?</p>
+          <button onClick={() => { try { set(restore(pendingImport) ? "세이브를 불러왔습니다." : "진행은 불러왔지만 이 기기에 저장하지 못했습니다."); } catch (err) { set(err instanceof Error ? err.message : "불러오지 못했습니다."); } setPendingImport(null); }}>진행 교체</button>
+          <button onClick={() => setPendingImport(null)}>취소</button>
+        </section>}
+        <button aria-pressed={!g.mute}
           onClick={() =>
             change((x) => {
               x.mute = !x.mute;
@@ -94,7 +103,7 @@ function Settings({
         >
           효과음 {g.mute ? "꺼짐" : "켜짐"}
         </button>
-        <button onClick={() => change(x => { x.lowPower = !x.lowPower; })}>
+        <button aria-pressed={g.lowPower} onClick={() => change(x => { x.lowPower = !x.lowPower; })}>
           절전 모드 {g.lowPower ? "켜짐" : "꺼짐"}
         </button>
         <button
@@ -108,9 +117,10 @@ function Settings({
         >
           {confirm ? "현재 진행을 지우고 새 게임 시작" : "게임 초기화"}
         </button>
+        {confirm && <button onClick={() => setConfirm(false)}>초기화 취소</button>}
       </div>
       <p aria-live="polite">{message}</p>
-      <small>자동 저장 5초 · 오프라인 보상 최대 12시간</small>
+      <small>진행은 이 기기에 자동 저장됩니다. 오프라인 보상은 최대 12시간입니다.</small>
     </Dialog>
   );
 }
@@ -156,7 +166,7 @@ export default function App() {
         e.shiftKey ||
         document.querySelector("dialog[open]") ||
         (e.target instanceof HTMLElement &&
-          e.target.closest("input,textarea,select,[contenteditable=true]"))
+          e.target.closest("input,textarea,select,[contenteditable]:not([contenteditable=false]),button,a,summary,[role=button]"))
       )
         return;
       if (
@@ -167,7 +177,7 @@ export default function App() {
         e.preventDefault();
         x.change((s) => forge(s));
       }
-      if (x.g.loot.length && ["KeyE", "KeyS"].includes(e.code)) {
+      if ((x.tab === 0 || x.compact) && x.g.loot.length && ["KeyE", "KeyS"].includes(e.code)) {
         e.preventDefault();
         x.change((s) => resolveLoot(s, e.code === "KeyE"));
       }
@@ -191,6 +201,7 @@ export default function App() {
   }
   const q = quests[g.quest],
     value = questValue(g),
+    reward = questReward(g),
     ready = q && value >= q.target;
   return (
     <div
@@ -218,7 +229,7 @@ export default function App() {
           </button>
         </div>
       </header>
-      <div className="wallet">
+      <div className="wallet" role="group" aria-label="보유 재화">
         {[
           [Coins, g.gold, "골드"],
           [Hammer, g.hammers, "망치"],
@@ -233,8 +244,8 @@ export default function App() {
               title={String(name) + (i === 1 ? " / " + hammerCap(g) : "")}
               aria-label={name + " " + v}
             >
-              <I size={14} />
-              {num(Number(v))}{i === 1 ? "/" + hammerCap(g) : ""}
+              <I size={14} aria-hidden="true" />
+              <span className="walletValue"><small>{String(name)}</small><strong>{num(Number(v))}{i === 1 ? "/" + hammerCap(g) : ""}</strong></span>
             </span>
           );
         })}
@@ -244,19 +255,22 @@ export default function App() {
       {!compact && <LegacyButton open={()=>setLegacyOpen(true)} />}
       <button
         className={"guide " + (ready ? "ready" : "")}
+        disabled={!q}
         onClick={() => {
           if (ready) change(claim, "level");
           else if (q?.key === "level") focusUpgrade();
+          else if (q?.key === "cleared") { setCompact(false); document.getElementById("campaign-battle")?.focus(); }
           else {
             setCompact(false);
             setTab(q?.key === "skillPulls" ? 4 : q?.key === "petSlots" ? 1 : 0);
           }
         }}
       >
-        <BookOpenCheck size={19} />
+        <BookOpenCheck size={19} aria-hidden="true" />
         <span>
-          <small>GUIDE QUEST</small>
+          <small>{q ? "가이드 · "+(g.quest+1)+"/"+quests.length : "가이드"}</small>
           {q ? q.label : "모든 가이드 완료"}
+          {ready && reward && <small className="guideReward">골드 +{reward.gold} · 젬 +{reward.gems}{reward.hammers > 0 ? " · 망치 +"+reward.hammers : ""} · 연구점 +{reward.points}{reward.keys ? " · 열쇠 +1" : ""}</small>}
         </span>
         <b>
           {ready
@@ -265,7 +279,7 @@ export default function App() {
               ? Math.min(value, q.target) + " / " + q.target
               : "완료"}
         </b>
-        <ChevronRight size={15} />
+        {q && <ChevronRight size={15} aria-hidden="true" />}
       </button>
       {compact && (
         <div className="compactActions">
@@ -289,7 +303,7 @@ export default function App() {
           </button>
         </div>
       )}
-      <div className="workspace">
+      <div className="workspace" id="game-workspace">
         <main ref={main}>
           {
             [
@@ -306,7 +320,7 @@ export default function App() {
           {g.loot.length ? <Loot /> : <FieldDesk />}
         </aside>
       </div>
-      <nav>
+      <nav aria-label="주 메뉴">
         {(
           [
             ["대장간", Anvil, 0],
@@ -320,9 +334,12 @@ export default function App() {
               key={i}
               className={active ? "active" : ""}
               aria-pressed={active}
+              aria-controls="game-workspace"
+              aria-haspopup={i === 1 ? "dialog" : undefined}
+              aria-expanded={i === 1 ? growthMenu : undefined}
               onClick={() => (i === 1 ? setGrowthMenu(true) : setTab(i))}
             >
-              <Icon size={20} />
+              <Icon size={20} aria-hidden="true" />
               {label}
             </button>
           );
@@ -372,10 +389,11 @@ export default function App() {
           }
         >
           <p>{g.offline < 60 ? Math.floor(g.offline) + "초" : Math.floor(g.offline / 60) + "분"} 동안 모은 보상이 지급되었습니다.</p>
-          <div className="statRow">
-            골드 +{num(g.offlineLoot.gold)} · 망치 +{g.offlineLoot.hammers} ·
-            EXP +{num(g.offlineLoot.xp)}
-          </div>
+          <dl className="offlineBreakdown">
+            <div><dt>골드</dt><dd>+{num(g.offlineLoot.gold)}</dd></div>
+            <div><dt>망치</dt><dd>+{g.offlineLoot.hammers}</dd></div>
+            <div><dt>숙련 EXP</dt><dd>+{num(g.offlineLoot.xp)}</dd></div>
+          </dl>
           <button
             className="primary wide"
             onClick={() =>

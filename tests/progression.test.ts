@@ -7,6 +7,7 @@ import {
   upgradeCost,
   spawn,
   questValue,
+  questReward,
   claim,
   hammerCap,
 } from "../src/engine/world.ts";
@@ -160,3 +161,25 @@ test("stage cap stays loadable and league difficulty does not follow equipment",
 
 
 test("legacy collection, pity, daily and weekly reward cannot double claim",async()=>{const {ensureLegacy,discover,albumBonus,claimLogin,claimDaily,claimDailyChest,claimWeekly,recordProgress}=await import("../src/engine/legacy.ts");const g=fresh();const l=ensureLegacy(g);g.legacy!.pity=39;forge(g);assert.ok(g.loot[0].grade>=4);assert.equal(l.pity,0);const it=g.loot[0];const count=l.album.length;discover(g,it);assert.equal(l.album.length,count);resolveLoot(g,false);assert.equal(l.album.length,count);const gems=g.gems;claimLogin(g);claimLogin(g);assert.equal(g.gems,gems+30);l.daily=[15,30,1];[0,1,2].forEach(i=>claimDaily(g,i));claimDailyChest(g);const after=g.gems;claimDailyChest(g);assert.equal(g.gems,after);l.weekDays=3;claimWeekly(g);claimWeekly(g);assert.equal(g.gems,after+200);recordProgress(g);assert.ok(l.bestCP>0);assert.deepEqual(validate(JSON.parse(JSON.stringify(g))),g);assert.ok(albumBonus(g)>=0);});
+
+test("guide reward preview matches claim at a nearly full hammer reserve", () => {
+  const g = fresh(0);
+  g.forged = 3;
+  g.hammers = hammerCap(g) - 1;
+  const reward = questReward(g)!;
+  const before = {gold:g.gold,gems:g.gems,hammers:g.hammers,points:g.points,keys:g.keys};
+  claim(g);
+  assert.equal(reward.hammers, 1);
+  for (const key of Object.keys(before) as (keyof typeof before)[])
+    assert.equal(g[key] - before[key], reward[key]);
+});
+test("guide reward preview neither changes the save nor promises capped keys", () => {
+  const g = fresh(0);
+  g.quest = 2;
+  g.dungeonKeys = g.dungeonKeys.map(() => 3);
+  g.hammers = hammerCap(g);
+  const before = JSON.stringify(g);
+  assert.equal(questReward(g)?.keys, 0);
+  assert.equal(questReward(g)?.hammers, 0);
+  assert.equal(JSON.stringify(g),before);
+});

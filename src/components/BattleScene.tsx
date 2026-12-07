@@ -816,7 +816,7 @@ export default function BattleScene() {
     a = g.activity,
     hit = g.fight.hit;
   return (
-    <div className="scene">
+    <div className="scene" id="campaign-battle" role="region" aria-label="본편 전투" tabIndex={-1}>
       <canvas ref={canvas} aria-label="시대별 자동 전투" />
       <div className="sceneHeading">
         <span className="eyebrow">

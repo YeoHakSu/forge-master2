@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import {
   Sword,
   HardHat,
@@ -30,6 +30,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const el = ref.current;
     el?.showModal();
@@ -38,13 +39,19 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
+      onClick={(e) => {
+        if (e.target !== e.currentTarget) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) close?.();
+      }}
       onCancel={(e) => {
         e.preventDefault();
         close?.();
       }}
     >
       <div className="dialogHead">
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         {close && (
           <button aria-label="닫기" onClick={close}>
             <X size={19} />

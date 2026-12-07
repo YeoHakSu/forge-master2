@@ -96,8 +96,10 @@ export function useEngineProvider() {
     try {
       persist(ref.current);
       setError("");
+      return true;
     } catch {
       setError("저장 공간을 사용할 수 없습니다. JSON으로 내보내세요.");
+      return false;
     }
   }, []);
   function change(action: (g: World) => void, cue?: Cue) {
@@ -166,8 +168,9 @@ export function useEngineProvider() {
     away(g, Date.now());
     ensureLegacy(g);recordProgress(g);
     ref.current = g;
-    save();
+    const saved = save();
     publish();
+    return saved;
   }
   function reset() {
     ref.current = fresh();ensureLegacy(ref.current);recordProgress(ref.current);

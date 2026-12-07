@@ -1567,3 +1567,24 @@ nav button.active:before {
 
 /* Legacy progression hub */
 .legacyEntry{display:flex;align-items:center;gap:8px;min-height:35px;padding:4px 9px;border:1px solid #4b4538;background:#242731;color:#e1c58d;border-radius:8px;text-align:left;width:100%}.legacyEntry span{flex:1;display:flex;align-items:center;gap:7px;flex-wrap:wrap}.legacyEntry small{font-size:10px;color:#b4bac8}.legacyEntry strong{font-size:11px;color:#ffd18c}.legacyHero{padding:12px;background:linear-gradient(120deg,#343029,#202733);border:1px solid #62523d;border-radius:10px;display:grid;gap:5px;color:#f3d59c}.legacyHero h2{font-size:26px;margin:0}.legacyHero span,.legacyHero small{font-size:11px;color:#c1c5ce}.legacyTabs{margin:8px 0}.legacyList{display:grid;gap:7px}.legacyList article{display:flex;align-items:center;gap:8px;background:#232936;border:1px solid #394352;padding:9px;border-radius:8px}.legacyList article div{flex:1;min-width:0;display:grid;gap:4px}.legacyList small{color:#b7c0ce;font-size:11px}.legacyList button:not(:disabled){background:#5f462b;border-color:#ae824c;color:#ffe2a7}.legacyList progress,.legacyHero progress,.legacyProgress progress,.pityLine progress{width:100%;height:6px;accent-color:#e3ac65}.legacyProgress{display:grid;gap:4px}.pityLine{display:flex;gap:8px;align-items:center;font-size:10px;color:#d9c39b;margin:3px 0}.pityLine span{white-space:nowrap}.pityLine progress{flex:1;min-width:20px}.albumGrid{display:grid;grid-template-columns:minmax(35px,1.35fr) repeat(9,minmax(0,1fr));gap:3px;margin:9px 0}.albumRow{display:contents}.albumGrid small{font-size:9px;text-align:center;align-self:center}.albumGrid span{min-width:0;text-align:center;border:1px solid #37404b;border-radius:4px;background:#1a202b;padding:5px 0;color:#6d788a}.albumGrid .found{background:#303542}.rankPanel{display:grid;gap:8px}.rankPanel input,.rankPanel textarea{width:100%;background:#171c25;color:#eee;border:1px solid #4a5361;border-radius:7px;padding:7px}.rankRows{display:grid;gap:4px;max-height:280px;overflow:auto}.rankRows>div{display:flex;align-items:center;gap:10px;padding:8px;background:#262b36;border-radius:6px}.rankRows>div>b{width:22px;color:#e6b96d}.rankRows span{flex:1;display:grid}.rankRows small{font-size:10px;color:#b2bbca}.rankRows .rankMe{border:1px solid #bc9255}.rankRows strong{color:#eacb91}.legacyEntry:focus-visible{outline:2px solid #f0c47c}.compact .legacyEntry{display:none}@media(max-height:680px){.legacyEntry{min-height:29px}.legacyEntry small{display:none}}
+
+/* V2: interaction clarity without changing combat or currency balance. */
+.wallet > span { min-width: 0; align-items: center; }
+.wallet > span > svg { flex: none; }
+.wallet .walletValue { display: grid; border: 0; background: transparent; padding: 0; gap: 0; min-width: 0; }
+.walletValue small { color: #b6bfcd; font-size: 9px; line-height: 1; }
+.walletValue strong { font-variant-numeric: tabular-nums; line-height: 1.2; }
+.guide span .guideReward { color: #efce87; white-space: normal; line-height: 1.2; }
+.guide:disabled { opacity: .8; cursor: default; }
+.dialogHead { position: sticky; top: 0; z-index: 2; background: #222936; border-radius: 7px; }
+.dialogHead button { min-width: 44px; min-height: 44px; }
+dialog { overscroll-behavior: contain; }
+.settingsConfirm { display: grid; gap: 5px; border: 1px solid #b98b50; padding: 8px; border-radius: 7px; }
+.offlineBreakdown { display: grid; gap: 4px; }
+.offlineBreakdown > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px solid #ffffff20; padding: 6px 1px; }
+.offlineBreakdown dd { margin: 0; color: #f5ce88; font-weight: 700; font-variant-numeric: tabular-nums; }
+:where(button, a, input, summary, select, textarea):focus-visible, #campaign-battle:focus-visible { outline: 2px solid #9bd6ed; outline-offset: 2px; }
+@media (max-width: 350px) {
+  .wallet > span { gap: 2px; padding-inline: 3px; }
+  .wallet > span > svg { width: 12px; }
+}
