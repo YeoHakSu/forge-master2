@@ -1,3 +1,4 @@
+import { hammerRate, awayFactor, petFactor, bossFactor, killGold } from "./research.ts";
 import {
   enemyATK,
   skillScale,
@@ -12,7 +13,7 @@ export function away(g: World, now: number) {
   const seconds = Math.min(43200, Math.max(0, (now - g.saved) / 1000));
   recharge(g, seconds);
   if (seconds >= 30) {
-    const efficiency = 1 + 0.15 * g.research[6],
+    const efficiency = awayFactor(g),
       gold = Math.floor(seconds * (0.35 + 0.1 * g.cleared) * efficiency),
       xp = Math.floor(seconds * 0.15 * efficiency);
     g.offline = seconds;
@@ -20,7 +21,7 @@ export function away(g: World, now: number) {
       gold,
       hammers: Math.min(
         hammerCap(g) - g.hammers,
-        Math.floor((seconds / 3) * efficiency * (1 + 0.15 * g.research[0] + (g.era >= 4 ? .2 : 0))),
+        Math.floor((seconds / 3) * efficiency * hammerRate(g)),
       ),
       xp,
     };
@@ -55,7 +56,7 @@ function recharge(g: World, dt: number) {
   g.keyTime %= 600;
 }
 function recoverHammers(g: World) {
-  const period = 3 / (1 + 0.15 * g.research[0] + (g.era >= 4 ? .2 : 0));
+  const period = 3 / hammerRate(g);
   g.hammers = Math.min(
     hammerCap(g),
     g.hammers + Math.floor(g.hammerTime / period),
@@ -104,7 +105,7 @@ export function tick(g: World, dt: number, now: number) {
   if (g.petTime >= 2) {
     g.petTime = 0;
     for (const i of g.loadout.pets)
-      damage += s.atk * 0.12 * g.pets[i].level * (1 + 0.12 * g.research[9]);
+      damage += s.atk * 0.12 * g.pets[i].level * petFactor(g);
   }
   f.cd = f.cd.map((n) => Math.max(0, n - dt));
   for (const i of g.loadout.skills) {
@@ -128,7 +129,7 @@ export function tick(g: World, dt: number, now: number) {
     }
   }
   if (damage) {
-    damage *= boss ? 1 + 0.08 * g.research[8] + (g.era >= 5 ? .15 : 0) : 1;
+    damage *= boss ? bossFactor(g) : 1;
     hit(g, kind, damage, label);
     g.lastHeal = damage * s.drain;
     if (g.activity) g.activity.hp = Math.min(s.hp, g.activity.hp + g.lastHeal);
@@ -143,7 +144,7 @@ export function tick(g: World, dt: number, now: number) {
   f.enemy -= damage;
   if (f.enemy <= 0) {
     if(g.legacy)g.legacy.daily[1]++;
-    g.gold += Math.round((5 + g.stage * 2) * (1 + 0.08 * g.research[5]));
+    g.gold += killGold(g);
     g.xp++;
     g.gems += boss ? 18 : 1;
     if (++g.wave >= 3 || boss) {

@@ -1,3 +1,4 @@
+import { hammerLimit, forgeCost, criticalResearch } from "./research.ts";
 import { eraReward } from "./eraRoute.ts";
 import {
   catalog,
@@ -6,14 +7,12 @@ import {
   zero,
   eraGate,
   forgeGate,
-  smithCost,
   quests,
 } from "../data/gameData.ts";
 import { albumBonus, validateLegacy } from "./legacy.ts";
 import type { World, Item, Stats } from "../types/game.ts";
-export const hammerCap = (g: World) => 50 + 10 * g.research[1];
-export const upgradeCost = (g: World) =>
-  Math.ceil(smithCost(g.level) * (1 - 0.04 * g.research[3]));
+export const hammerCap = hammerLimit;
+export const upgradeCost = forgeCost;
 export const tier = (g: World) => Math.min(5, Math.floor(g.rating / 100));
 export function makeRivals() {
   return Array.from(
@@ -163,7 +162,7 @@ export function stats(g: World, comparison?: Item): Stats {
   s.crit = Math.min(0.85, s.crit);
   s.dodge = Math.min(0.6, s.dodge);
   s.drain = Math.min(0.4, s.drain);
-  s.critDmg += g.research[7] * 0.12;
+  s.critDmg += criticalResearch(g);
   return s;
 }
 // A heuristic for equipment comparisons, not a guaranteed win probability.

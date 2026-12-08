@@ -1,3 +1,4 @@
+import { extraRoll, forgeSeconds } from "./research.ts";
 import {
   mult,
   odds,
@@ -61,7 +62,7 @@ export function forge(g: World, auto = false, archiveEra?: number) {
   if (g.legacy) {g.legacy.daily[0]++; g.legacy.pity=Math.min(PITY,g.legacy.pity+1);}
   let legendary=false;
   for (
-    let i = 0, n = Math.random() < 0.05 * g.research[2] ? 2 : 1;
+    let i = 0, n = Math.random() < extraRoll(g) ? 2 : 1;
     i < n;
     i++
   ) {
@@ -161,7 +162,7 @@ export function improve(g: World, now: number) {
     g.gold -= price;
     if (g.level >= 5)
       g.forgeEnd =
-        now + Math.ceil((g.level - 4) * 15 * (1 - 0.05 * g.research[4])) * 1000;
+        now + forgeSeconds(g) * 1000;
     else g.level++;
   }
   evolve(g);

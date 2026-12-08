@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fresh, stats, validate, hammerCap, upgradeCost } from "../src/engine/world.ts";
+import { tech } from "../src/engine/growth.ts";
+import { improve } from "../src/engine/forge.ts";
+import { researchQuote, researchPath, researchUnlocks, researchEffect, hammerRate, forgeSeconds, killGold, awayFactor, bossFactor, petFactor } from "../src/engine/research.ts";
+test("research is gated, prerequisite chain is root first, and quote matches spend",()=>{
+ const g=fresh(); g.points=10;g.gold=500;
+ assert.deepEqual(researchPath(g,8),[0,2,7]);
+ tech(g,8); assert.equal(g.research[8],0);
+ assert.deepEqual(researchUnlocks(g,0),[1,2]);
+ tech(g,0);assert.deepEqual(researchPath(g,8),[2,7]);assert.deepEqual(researchUnlocks(g,0),[]);
+ const q=researchQuote(g,2)!;
+ const points=g.points,gold=g.gold;tech(g,2);
+ assert.equal(g.research[2],1);assert.equal(g.points,points-q.points);assert.equal(g.gold,gold-q.gold);
+ assert.equal(validate(JSON.parse(JSON.stringify(g))).research[2],1);
+});
+test("max level, missing currencies, and invalid input cannot change savings",()=>{
+ const g=fresh();g.research[0]=10;g.points=0;g.gold=0;
+ for(const i of [0,1,-1,10,1.5,NaN]) tech(g,i);
+ assert.equal(g.research[0],10);assert.equal(g.research[1],0);
+ const q=researchQuote(g,1)!;
+ assert.deepEqual([q.needPoints,q.needGold,q.available],[1,25,false]);
+ assert.equal(researchQuote(g,0)?.done,true);assert.equal(researchQuote(g,-1),null);
+});
+test("effect previews match engine including age multipliers, cap, rounding, and timer",()=>{
+ const g=fresh();g.era=5;g.level=8;g.stage=12;g.gold=1e6;
+ g.research=[2,3,4,5,6,7,8,9,10,1];
+ assert.equal(hammerCap(g),80);
+ assert.equal(hammerRate(g),1.5);
+ assert.equal(researchEffect(g,0,2).value,"2초");
+ assert.equal(researchEffect(g,2,4).value,"20%");
+ assert.equal(researchEffect(g,3,5).value,upgradeCost(g).toLocaleString("ko-KR")+" G");
+ assert.equal(researchEffect(g,4,6).value,forgeSeconds(g)+"초");
+ improve(g,1000);assert.equal(g.forgeEnd,1000+forgeSeconds(g)*1000);
+ assert.equal(researchEffect(g,5,7).value,killGold(g)+" G");
+ assert.equal(awayFactor(g),2.2);
+ assert.equal(researchEffect(g,7,9).value,"+108%");
+ assert.equal(stats(g).critDmg,.5+.12*9);
+ assert.equal(bossFactor(g),1+.08*10+.15);
+ assert.equal(petFactor(g),1.12);
+});

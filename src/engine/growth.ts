@@ -1,4 +1,5 @@
-import { cap, catalog, drawLevel, prereq } from "../data/gameData.ts";
+import { researchQuote } from "./research.ts";
+import { cap, catalog, drawLevel } from "../data/gameData.ts";
 import { makeRivals, stats, cp, tier } from "./world.ts";
 import { drawQuote, strengthenQuote } from "./companions.ts";
 import type { World, Group } from "../types/game.ts";
@@ -49,18 +50,10 @@ export function strengthen(g: World, k: Group, i: number) {
   b.level++;
 }
 export function tech(g: World, i: number) {
-  const n = g.research[i],
-    p = prereq[i];
-  if (
-    n === undefined ||
-    n >= 10 ||
-    (p >= 0 && !g.research[p]) ||
-    g.points < n + 1 ||
-    g.gold < 25 * (n + 1)
-  )
-    return;
-  g.points -= n + 1;
-  g.gold -= 25 * (n + 1);
+  const quote = researchQuote(g,i);
+  if (!quote?.available) return;
+  g.points -= quote.points;
+  g.gold -= quote.gold;
   g.research[i]++;
 }
 export function activity(g: World, mode: number, i = 0) {
