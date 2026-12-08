@@ -1,3 +1,5 @@
+import EraArtwork from "./components/EraArtwork";
+import { eraReward, eraRoute } from "./engine/eraRoute";
 import { LegacyHub, LegacyButton } from "./components/LegacyHub";
 import { TransferIn, TransferOut } from "./components/DeviceTransfer";
 import { EraPath, FieldDesk } from "./components/FieldDesk";
@@ -199,6 +201,14 @@ export default function App() {
       el?.focus();
     });
   }
+  function focusBattle() {
+    setCompact(false);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(g.farm ? "campaign-retry" : "campaign-battle");
+      el?.focus();
+    });
+  }
+  const nextEra = eraRoute(g);
   const q = quests[g.quest],
     value = questValue(g),
     reward = questReward(g),
@@ -251,7 +261,7 @@ export default function App() {
         })}
       </div>
       <BattleScene />
-      <EraPath forge={focusUpgrade} />
+      <EraPath forge={focusUpgrade} battle={focusBattle} />
       {!compact && <LegacyButton open={()=>setLegacyOpen(true)} />}
       <button
         className={"guide " + (ready ? "ready" : "")}
@@ -259,7 +269,7 @@ export default function App() {
         onClick={() => {
           if (ready) change(claim, "level");
           else if (q?.key === "level") focusUpgrade();
-          else if (q?.key === "cleared") { setCompact(false); document.getElementById("campaign-battle")?.focus(); }
+          else if (q?.key === "cleared") focusBattle();
           else {
             setCompact(false);
             setTab(q?.key === "skillPulls" ? 4 : q?.key === "petSlots" ? 1 : 0);
@@ -394,26 +404,24 @@ export default function App() {
             <div><dt>망치</dt><dd>+{g.offlineLoot.hammers}</dd></div>
             <div><dt>숙련 EXP</dt><dd>+{num(g.offlineLoot.xp)}</dd></div>
           </dl>
-          <button
-            className="primary wide"
-            onClick={() =>
-              change((x) => {
-                x.offline = 0;
-              })
-            }
-          >
-            확인
-          </button>
+          {nextEra && <p className="routeReward">다음 목표 · {nextEra.name}
+            <b>{nextEra.stagesLeft ? "구역 " + nextEra.stagesLeft + "개 남음" : "구역 조건 달성"} · {nextEra.levelsLeft ? "대장간 " + nextEra.levelsLeft + "레벨 남음" : "레벨 조건 달성"}</b>
+          </p>}
+          <div className="actions routeActions">
+            {nextEra && <button className="primary" onClick={() => {
+              change((x) => { x.offline = 0; });
+              if (nextEra.next === "battle") focusBattle(); else focusUpgrade();
+            }}>다음 목표 이어가기</button>}
+            <button onClick={() => change((x) => { x.offline = 0; })}>확인</button>
+          </div>
         </Dialog>
       )}
       {evolution >= 0 && (
         <Dialog title="시대 진화" close={() => setEra(-1)}>
-          <div className="eraIcon eraBloom">
-            <Flame size={48} />
-          </div>
+          <div className="eraReveal"><EraArtwork index={evolution} className="routeArt"/></div>
           <h2>{eras[evolution]} 시대 개막</h2>
           <p>새 시대 효과 · {eraPerks[evolution]}</p>
-          <p>새로운 재료와 전장이 열렸습니다. 75젬과 연구점 3점을 받았습니다.</p>
+          <p>새로운 재료와 전장이 열렸습니다. {eraReward.gems}젬과 연구점 {eraReward.points}점을 받았습니다.</p>
           <button className="primary wide" onClick={() => setEra(-1)}>
             새 시대로
           </button>

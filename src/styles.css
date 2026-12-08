@@ -1647,3 +1647,42 @@ dialog { overscroll-behavior: contain; }
 @media (max-height:460px) and (orientation:landscape) {
   .app:not(.forgeView):not(.compact) > .scene { min-height:85px; flex-basis:85px; }
 }
+
+/* V5: epoch milestones. Original scene illustrations; main actions stay live. */
+.eraRoute { padding:2px 8px; min-height:48px; background:#26334e; border-color:#39506e; }
+.eraRoute > button { width:100%; min-height:44px; gap:6px; padding:2px 4px; text-align:left; color:#fff; }
+.eraRoute > button > span { display:grid; line-height:1.25; }
+.eraRoute .routeMini { margin-left:auto; text-align:right; color:#e6f1ff; }
+.eraRoute .routeMini small { color:#9deaff; font-weight:800; }
+.routeThumb { width:51px; height:29px; object-fit:cover; border:1px solid #7bdaf2; border-radius:6px; flex:none; }
+.routeArt { display:block; width:100%; height:auto; max-height:127px; object-fit:cover; border-radius:9px; border:1px solid #6f9fd4; }
+.routeReward { display:grid; gap:3px; padding:8px; border-radius:8px; background:#36425b; color:#edf4ff; }
+.routeActions { margin:8px 0; }
+.routeActions button { min-height:44px; }
+.eraRoute .legacyProgress label { display:flex; align-items:center; gap:6px; }
+.eraRoute .legacyProgress progress { accent-color:#7ee3ff; }
+.routeComplete { justify-content:flex-start; gap:7px; }
+.strikeGain { display:flex; align-items:center; justify-content:space-between; gap:5px; margin:5px 0; color:#d9efff; }
+.strikeGain span { white-space:nowrap; }
+.lootPanel .actions button { min-height:44px; }
+.lootPanel.fillLoot { border-color:#7aabc7; }
+.app .lootPanel .primary,.app .routeActions .primary { background:#8cddf4; color:#15213b; border-color:#b5efff; font-weight:800; }
+.app .strike { border-color:#6bb8d6; }
+.app .strike:not(:disabled) strong { color:#fbd392; }
+.scene .retry { min-height:44px; min-width:92px; padding:4px 9px; line-height:1.05; display:grid; place-items:center; background:#8cddf4; border:1px solid #b5efff; color:#11213c; font-weight:800; }
+.scene .retry small { font-size:.68rem; color:#253659; }
+.metalImpact { position:absolute; inset:0; z-index:1; pointer-events:none; }
+.metalImpact i { position:absolute; left:50%; top:47%; width:5px; height:5px; border-radius:50%; background:#fff1b1; box-shadow:0 0 8px #ffa256; transform:rotate(var(--ray,35deg)); animation:metalShard .36s ease-out both; }
+.metalImpact i:nth-child(2) { --ray:-35deg; }.metalImpact i:nth-child(3) { --ray:150deg; }.metalImpact i:nth-child(4) { --ray:-150deg; }
+.eraReveal { overflow:hidden; border-radius:9px; }
+.eraReveal .routeArt { animation:epochReveal .56s ease-out both; }
+@keyframes metalShard { from { opacity:.8; transform:rotate(var(--ray,35deg)) translateX(3px) scale(1); } to { opacity:0; transform:rotate(var(--ray,35deg)) translateX(43px) scale(.33); } }
+@keyframes epochReveal { from { opacity:.58; transform:scale(1.06); } to { opacity:1; transform:scale(1); } }
+@media (prefers-reduced-motion:reduce) { .metalImpact { display:none; } .eraReveal .routeArt { animation:none; } }
+@media (max-height:450px) and (orientation:landscape) { .eraRoute .routeThumb { width:38px; height:23px; } }
+@media (min-width:760px) {
+  .app.forgeView:not(.compact) .workspace { grid-template-rows:minmax(0,1fr); }
+}
+@media (max-height:450px) and (orientation:landscape) {
+  .app.forgeView:not(.compact) > .scene { flex:0 0 94px; min-height:94px; }
+}

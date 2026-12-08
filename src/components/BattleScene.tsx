@@ -1,3 +1,4 @@
+import { battlePosition } from "../engine/eraRoute";
 import { useEffect, useRef } from "react";
 import { Crown, Flag } from "lucide-react";
 import {
@@ -814,7 +815,7 @@ export default function BattleScene() {
   }, []);
   const boss = g.stage % 10 === 0,
     a = g.activity,
-    hit = g.fight.hit;
+    hit = g.fight.hit, position = battlePosition(g.stage, g.cleared, g.farm, MAX_STAGE);
   return (
     <div className="scene" id="campaign-battle" role="region" aria-label="본편 전투" tabIndex={-1}>
       <canvas ref={canvas} aria-label="시대별 자동 전투" />
@@ -824,7 +825,7 @@ export default function BattleScene() {
         </span>
         <strong>{a ? dungeon[a.mode] || "리그 결투" : regions[g.era]}</strong>
       </div>
-      <div className="stageTag">
+      <div className="stageTag" aria-label={a ? "원정 시간" : position.label + " · " + stageName(g.stage)}>
         {boss ? <Crown size={13} /> : <Flag size={12} />} {stageName(g.stage)}{" "}
         <small>
           {a
@@ -881,9 +882,10 @@ export default function BattleScene() {
           {g.lastHeal >= 1 && <em>+{num(g.lastHeal)}</em>}
         </b>
       )}
-      {g.farm && !a && g.stage < MAX_STAGE && (
+      {position.retry && !a && (
         <button
-          className="retry"
+          className="retry" id="campaign-retry"
+          aria-label={"보스 재도전 · " + stageName(g.stage + 1)}
           onClick={() =>
             change((s) => {
               s.stage++;
@@ -893,7 +895,7 @@ export default function BattleScene() {
             })
           }
         >
-          보스 재도전
+          <span>보스 재도전</span><small>{stageName(g.stage + 1)}</small>
         </button>
       )}
       <div className="cooldowns">

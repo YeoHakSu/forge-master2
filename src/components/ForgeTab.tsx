@@ -1,3 +1,4 @@
+import { growthDelta } from "../engine/eraRoute";
 import { comparison, compareRows } from "../engine/gearCompare";
 import { PITY } from "../engine/legacy";
 import { useState, type CSSProperties } from "react";
@@ -154,16 +155,19 @@ export function Loot() {
   if (!x) return null;
   const view = comparison(g,x);
   const {current,deltaCP}=view;
+  const beforeAttack=stats(g).atk, afterAttack=stats(g,x).atk;
+  const atkDelta=growthDelta(beforeAttack,afterAttack);
   const Icon=itemIcons[x.slot];
   const info = selection===x;
   const apply = (equip:boolean) => {setSelection(null); change(s=>resolveLoot(s,equip));};
-  return <section className={"lootPanel "+(x.grade>=4?"rareLoot":"")} style={{"--loot-color":colors[x.grade]} as CSSProperties} aria-label="단조 결과">
+  return <section className={"lootPanel "+(x.grade>=4?"rareLoot ":"")+(!current?"fillLoot":"")} style={{"--loot-color":colors[x.grade]} as CSSProperties} aria-label="단조 결과">
     <button className="lootSummary" aria-label="장비 상세 비교" aria-haspopup="dialog" onClick={()=>setSelection(x)}>
       <Icon size={24} style={{color:colors[x.grade]}} aria-hidden="true"/>
       <span><small style={{color:colors[x.grade]}}>{grades[x.grade]} · Lv.{x.level} · {slots[x.slot]}</small><b>{itemTitle(x)}</b></span>
       <em className={deltaCP<0?"down":deltaCP>0?"up":"neutral"}>전투력 {signed(deltaCP)}</em>
       <span aria-hidden="true">ⓘ</span>
     </button>
+    {atkDelta !== null && atkDelta !== 0 && <p className="strikeGain"><b>장착하면 기본 공격</b><span>{num(beforeAttack)} → {num(afterAttack)} <em className={atkDelta < 0 ? "down" : "up"}>({atkDelta > 0 ? "+" : ""}{atkDelta}%)</em></span></p>}
     {g.loot.length>1 && <p className="gearWaiting">확인할 장비 {g.loot.length}개</p>}
     <div className="actions">
       <button onClick={()=>apply(false)}>판매 · {num(view.selling)} G</button>
@@ -240,13 +244,14 @@ export default function ForgeTab() {
             onClick={() => change((x) => forge(x))}
           >
             <div className="halo" />
+            {g.serial > 0 && !g.auto && !g.lowPower && <span key={"impact-" + g.serial} className="metalImpact" aria-hidden="true"><i/><i/><i/><i/></span>}
             <div key={g.serial} className={g.serial ? "struck" : ""}>
               <AnvilArt era={g.era} />
             </div>
             <strong>
               <Hammer size={14} /> 망치질
             </strong>
-            <small>{g.loot.length ? "새 장비 처리 후 단조" : !g.hammers ? "사용할 망치가 없습니다" : "망치 1개 소모"}</small>
+            <small>{g.loot.length ? "새 장비 처리 후 단조" : !g.hammers ? "사용할 망치가 없습니다" : !g.forged ? "망치 1개로 첫 장비 만들기" : "망치 1개 소모 · " + g.hammers + "개 보유"}</small>
           </button>
         </div>
         <div className="tools">

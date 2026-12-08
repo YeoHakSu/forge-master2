@@ -1,3 +1,4 @@
+import { eraReward } from "./eraRoute.ts";
 import {
   catalog,
   enemyHP,
@@ -179,8 +180,8 @@ export function evolve(g: World) {
     g.level >= forgeGate[g.era + 1]
   ) {
     g.era++;
-    g.gems += 75;
-    g.points += 3;
+    g.gems += eraReward.gems;
+    g.points += eraReward.points;
   }
 }
 export function questValue(g: World) {
