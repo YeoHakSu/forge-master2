@@ -5,6 +5,7 @@ import {
   skillCooldown,
   catalog,
 } from "../data/gameData.ts";
+import { keyRechargeSeconds, dungeonKeyCap } from "./expedition.ts";
 import { acquire, expeditionTurn } from "./growth.ts";
 import { forge } from "./forge.ts";
 import { evolve, hammerCap, stats, spawn, MAX_STAGE } from "./world.ts";
@@ -48,12 +49,12 @@ function deadlines(g: World, now: number) {
 }
 function recharge(g: World, dt: number) {
   g.keyTime += dt;
-  const n = Math.floor(g.keyTime / 600);
+  const n = Math.floor(g.keyTime / keyRechargeSeconds);
   if (n) {
-    g.dungeonKeys = g.dungeonKeys.map((k) => Math.min(3, k + n));
+    g.dungeonKeys = g.dungeonKeys.map((k) => Math.min(dungeonKeyCap, k + n));
     g.keys = g.dungeonKeys.reduce((a, b) => a + b, 0);
   }
-  g.keyTime %= 600;
+  g.keyTime %= keyRechargeSeconds;
 }
 function recoverHammers(g: World) {
   const period = 3 / hammerRate(g);

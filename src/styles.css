@@ -1717,3 +1717,46 @@ dialog { overscroll-behavior: contain; }
 .researchNotice:empty { display:none; }
 .researchMissing { color:#ffcaab; }
 .researchDetail .primary { background:#8cddf4; color:#15213b; font-weight:800; }
+
+/* V7: Expedition commands, status and results share the same mobile hierarchy. */
+.expeditionGate { color:#f1eced; }
+.expeditionGate .segments button, .expeditionGate button:not(.segments button) { min-height:44px; }
+.expeditionGate .segments .active { color:#dff7ff; background:#254962; box-shadow:inset 0 -2px #91d9ff; }
+.expeditionGate p { margin:0; line-height:1.45; }
+.expRecharge { color:#bed6e4; font-size:12px; padding:3px 0 9px; }
+.expGateCard { --gate:#ffca83; display:grid; grid-template-columns:clamp(38px,11vw,60px) minmax(0,1fr) auto; align-items:center; gap:9px; padding:8px; margin:0 0 7px; border:1px solid #494259; border-radius:10px; background:linear-gradient(110deg,#332b3b,#242536 75%); }
+.expGateCard.gate1 { --gate:#aaf2d7; background:linear-gradient(110deg,#263c43,#222d38 75%); }
+.expGateCard.gate2 { --gate:#d7c8ff; background:linear-gradient(110deg,#3a3152,#29273d 75%); }
+.expGateCard img { display:block; width:100%; height:auto; aspect-ratio:1; }
+.expCardCopy h2,.expTitle h2,.expBoard h2 { margin:0; font-size:15px; line-height:1.3; }
+.expCardCopy p,.expBoard p,.expReadout p { font-size:12px; color:#d9d9e1; }
+.expCardCopy strong { color:var(--gate); font-size:11px; display:block; line-height:1.4; }
+.expEnter { display:grid; gap:3px; text-align:center; white-space:nowrap; color:#deddeb; font-size:12px; }
+.expEnter button,.expRival button,.expActions button { color:#edfbff; background:#234459; border:1px solid #5a89a3; border-radius:8px; padding:0 8px; font-size:12px; }
+.expEnter button { min-width:54px; }
+.expGateCard button:disabled,.expBoard button:disabled,.expRival button:disabled { color:#c8c7d2;background:#292a37;border-color:#484858; cursor:default; }
+.expReadout,.expBoard { margin:0 0 9px; padding:10px; border:1px solid #486879; border-radius:12px; background:linear-gradient(120deg,#263944,#252638 80%); }
+.expTitle,.expBoard h2 { display:flex; align-items:center; gap:6px; }
+.expTitle { justify-content:space-between; }
+.expTitle > strong,.expTitle > span { display:inline-flex; align-items:center; gap:4px; font-size:12px; color:#c3eaff; flex-shrink:0; font-variant-numeric:tabular-nums; }
+.expReadout progress { width:100%; height:7px; margin:6px 0; accent-color:#8ed6ff; }
+.expMetrics { margin:4px 0; }
+.expMetrics div { display:flex; justify-content:space-between; gap:8px; padding:3px 0; border-bottom:1px solid #c3daee24; font-size:12px; }
+.expMetrics dt { color:#d4dfeb; }
+.expMetrics dd { margin:0; font-variant-numeric:tabular-nums; text-align:right; font-weight:700; }
+.expReport { border-left:3px solid #e7a795; animation:exp-reveal 240ms ease-out both; }
+.expReport.won { border-left-color:#98e8c8; }
+.expReport.won h2 { color:#bdffdf; }
+.expReport.lost h2 { color:#ffd1c3; }
+.expActions { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0 0; }
+.expActions button { display:inline-flex; align-items:center; gap:4px; }
+.expActions button:last-child { margin-left:auto; color:#d9d7e2; background:#292b3b; border-color:#535166; }
+.expBoard { display:grid; gap:7px; }
+.expBoard .pads button { min-width:44px; }
+.expRival button { min-width:56px; }
+.expNavBadge { padding:1px 4px; line-height:1.1; background:#244862; color:#c1edff; border-radius:3px; font-variant-numeric:tabular-nums; }
+.expScene .sceneHeading { right:112px; }
+.expScene .sceneHeading strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.expScene .expBattleDamage { width:auto; }
+@keyframes exp-reveal { from { opacity:.7; transform:translateY(4px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .expReport { animation:none; } }

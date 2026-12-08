@@ -1,9 +1,10 @@
+import { expeditionEnemyHP, expeditionTitle, remainingSeconds } from "../engine/expedition";
+import { rivalCP } from "../engine/growth";
 import { battlePosition } from "../engine/eraRoute";
 import { useEffect, useRef } from "react";
 import { Crown, Flag } from "lucide-react";
 import {
   catalog,
-  dungeon,
   eras,
   monsters,
   palette,
@@ -815,21 +816,22 @@ export default function BattleScene() {
   }, []);
   const boss = g.stage % 10 === 0,
     a = g.activity,
+    target = a ? expeditionEnemyHP(a.mode, g.petStage, a.mode === 3 ? rivalCP(g, a.opponent) : 0, a.kills) : g.fight.target,
     hit = g.fight.hit, position = battlePosition(g.stage, g.cleared, g.farm, MAX_STAGE);
   return (
-    <div className="scene" id="campaign-battle" role="region" aria-label="본편 전투" tabIndex={-1}>
+    <div className={"scene" + (a ? " expScene" : "")} id="campaign-battle" role="region" aria-label={a ? "원정 전투" : "본편 전투"} tabIndex={-1}>
       <canvas ref={canvas} aria-label="시대별 자동 전투" />
       <div className="sceneHeading">
         <span className="eyebrow">
           <i /> {eras[g.era]} 시대
         </span>
-        <strong>{a ? dungeon[a.mode] || "리그 결투" : regions[g.era]}</strong>
+        <strong>{a ? expeditionTitle(a.mode, a.opponent) : regions[g.era]}</strong>
       </div>
       <div className="stageTag" aria-label={a ? "원정 시간" : position.label + " · " + stageName(g.stage)}>
-        {boss ? <Crown size={13} /> : <Flag size={12} />} {stageName(g.stage)}{" "}
+        {(!a ? boss : a.mode === 2) ? <Crown size={13} /> : <Flag size={12} />} {a ? (a.mode === 3 ? "AI 결투" : "던전") : stageName(g.stage)}{" "}
         <small>
           {a
-            ? Math.ceil(30 - a.time) + "s"
+            ? remainingSeconds(a.time) + "s"
             : boss
               ? Math.ceil(30 - g.fight.elapsed) + "s"
               : g.wave + 1 + "/3"}
@@ -853,14 +855,14 @@ export default function BattleScene() {
           </span>
           <meter max={stats(g).hp} value={a?.hp ?? g.fight.hp} />
         </div>
-        <div>
+        {a?.mode === 0 ? <div className="expBattleDamage"><span>누적 피해 {num(a.total)}</span></div> : <div>
           <span>{a ? "원정 상대" : monsters[g.era]}</span>
           <meter
             className="red"
-            max={a ? Math.max(1, a.enemy + a.total) : g.fight.target}
-            value={a?.enemy ?? g.fight.enemy}
+            max={Math.max(1, target)}
+            value={Math.max(0, a?.enemy ?? g.fight.enemy)}
           />
-        </div>
+        </div>}
       </div>
       {((boss && !a) || a?.mode === 2) && (
         <div className="skillBoss">
@@ -871,8 +873,8 @@ export default function BattleScene() {
           </span>
           <meter
             className="red"
-            max={a ? a.total + a.enemy : g.fight.target}
-            value={a?.enemy ?? g.fight.enemy}
+            max={Math.max(1, target)}
+            value={Math.max(0, a?.enemy ?? g.fight.enemy)}
           />
         </div>
       )}

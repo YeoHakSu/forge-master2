@@ -2,7 +2,8 @@ import { researchQuote } from "./research.ts";
 import { cap, catalog, drawLevel } from "../data/gameData.ts";
 import { makeRivals, stats, cp, tier } from "./world.ts";
 import { drawQuote, strengthenQuote } from "./companions.ts";
-import type { World, Group } from "../types/game.ts";
+import { expeditionLimit, expeditionEnemyHP, goldRushRate, expeditionGemsPerKill, killsPerTicket, eggGuardStones } from "./expedition.ts";
+import type { World, Group, ExpeditionResult } from "../types/game.ts";
 export function acquire(g: World, k: Group) {
   const exponent = 2.6 - 0.15 * drawLevel(g.pulls[k]),
     i = Math.min(
@@ -57,22 +58,17 @@ export function tech(g: World, i: number) {
   g.research[i]++;
 }
 export function activity(g: World, mode: number, i = 0) {
-  if (g.activity || mode < 0 || mode > 3) return;
+  if (g.activity || !Number.isInteger(mode) || mode < 0 || mode > 3) return;
+  if (mode === 3 && (!Number.isInteger(i) || !g.rivals[i])) return;
+  if (mode < 3) i = 0;
   if (mode < 3) {
     if (g.dungeonKeys[mode] < 1) return;
     g.dungeonKeys[mode]--;
-    g.keys--;
+    g.keys = g.dungeonKeys.reduce((sum, k) => sum + k, 0);
   }
-  const hp = stats(g).hp,
-    enemy =
-      mode === 3
-        ? rivalCP(g, i) * 1.2
-        : mode === 2
-          ? 160 * 1.5 ** (g.petStage - 1)
-          : mode === 1
-            ? 40
-            : 1e50;
-  g.activity = { mode, time: 0, enemy, total: 0, kills: 0, hp, opponent: i };
+  const enemy = expeditionEnemyHP(mode, g.petStage, mode === 3 ? rivalCP(g, i) : 0);
+  g.activity = { mode, time: 0, enemy, total: 0, kills: 0, hp: stats(g).hp, opponent: i };
+  delete g.expeditionResult;
 }
 export function expeditionTurn(g: World, dt: number, damage: number) {
   const a = g.activity;
@@ -82,7 +78,7 @@ export function expeditionTurn(g: World, dt: number, damage: number) {
   a.enemy -= damage;
   if (a.mode === 1 && a.enemy <= 0) {
     a.kills++;
-    a.enemy = 40 * 1.22 ** a.kills;
+    a.enemy = expeditionEnemyHP(1, g.petStage, 0, a.kills);
   }
   if (a.mode === 3 || a.mode === 2 || a.mode === 1) {
     const rate =
@@ -93,21 +89,24 @@ export function expeditionTurn(g: World, dt: number, damage: number) {
           : 2 + a.kills;
     a.hp -= rate * dt * (g.guard > 0 ? 0.5 : 1) * (g.freeze > 0 ? 0 : 1);
   }
-  if (a.enemy > 0 && a.hp > 0 && a.time < 30) return;
+  if (a.enemy > 0 && a.hp > 0 && a.time < expeditionLimit) return;
+  const before = { gold: g.gold, gems: g.gems, skillTickets: g.skillTickets, eggs: g.eggs, stones: g.stones, rating: g.rating };
+  const outcome: ExpeditionResult["outcome"] =
+    a.mode < 2 || a.enemy <= 0 ? "complete" : a.hp <= 0 ? "defeated" : "timeout";
   if (a.mode === 0) {
-    const gold = Math.round(a.total * 0.55);
+    const gold = Math.round(a.total * goldRushRate);
     g.gold += gold;
     g.note = "골드 러시 완료 · " + gold + " 골드";
   }
   if (a.mode === 1) {
-    g.gems += a.kills * 8;
-    g.skillTickets += Math.floor(a.kills / 3);
+    g.gems += a.kills * expeditionGemsPerKill;
+    g.skillTickets += Math.floor(a.kills / killsPerTicket);
     g.note = "침략 방어 · " + a.kills + "마리 처치";
   }
   if (a.mode === 2) {
     if (a.enemy <= 0) {
       g.eggs++;
-      g.stones += 3;
+      g.stones += eggGuardStones;
       g.petStage++;
       g.note = "수호 성공 · 알 1개와 강화석 3개";
     } else g.note = "수호전 종료 · 보스가 살아남았습니다.";
@@ -129,6 +128,13 @@ export function expeditionTurn(g: World, dt: number, damage: number) {
     g.rivals = makeRivals();
   }
   if(g.legacy && a.mode<3)g.legacy.daily[2]++;
+  g.expeditionResult = {
+    mode: a.mode, opponent: a.opponent, outcome,
+    seconds: Math.max(0, Math.min(expeditionLimit, a.time)), damage: Math.max(0, a.total),
+    kills: a.kills, enemyLeft: Math.max(0, a.enemy), gold: g.gold - before.gold,
+    gems: g.gems - before.gems, skillTickets: g.skillTickets - before.skillTickets,
+    eggs: g.eggs - before.eggs, stones: g.stones - before.stones, rating: g.rating - before.rating,
+  };
   g.activity = null;
 }
 export function step(g: World, pad: number) {

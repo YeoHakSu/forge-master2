@@ -12,9 +12,9 @@ const petEffect = ["공격력", "최대 체력", "치명타 확률", "공격 속
 const petRates = [4, 6, 2.5, 3.5, 2, 7];
 const fmt = (n: number) => Number(n.toFixed(1)).toLocaleString("ko-KR");
 
-export default function CompanionTab() {
+export default function CompanionTab({ initialGroup = "skills" }: { initialGroup?: Group }) {
   const { game: g, change } = useGameEngine();
-  const [k, setK] = useState<Group>("skills");
+  const [k, setK] = useState<Group>(initialGroup);
   const [selected, setSelected] = useState<number | null>(null);
   const [filter, setFilter] = useState<"all" | "owned" | "equipped">("all");
   const [replace, setReplace] = useState<number | undefined>();
@@ -82,7 +82,7 @@ export default function CompanionTab() {
         <small>{list.includes(i) ? slotVerb + " 중 · " : ""}{g[k][i].level ? "Lv." + g[k][i].level : "미발견"}</small>
       </button>)}
     </div>
-    {k === "pets" && <section className="crewFormation">
+    {k === "pets" && <section id="crew-hatchery" tabIndex={-1} aria-label="펫 부화" className="crewFormation">
       <div className="crewHead"><b>펫 도감</b><span>{g.discoveries.length}/3 완성</span></div>
       <p className="hint">짝 완성마다 영구 공격 +2.5% · 체력 +3.5% · 60젬</p>
       <ul className="crewPairs">{Array.from({ length: 3 }, (_, i) => <li key={i}>

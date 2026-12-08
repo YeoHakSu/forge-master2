@@ -130,14 +130,15 @@ export function useEngineProvider() {
         dt = Math.min(1, (now - last) / 1000),
         serial = g.serial,
         lvl = g.level,
-        hit = g.fight.hit.id;
+        hit = g.fight.hit.id,
+        inExpedition = !!g.activity;
       last = now;
       ensureLegacy(g,now);
       tick(g, Math.max(0, dt), now);
       soundEvents(g, serial, lvl);
       if (hit !== g.fight.hit.id)
         play(g.fight.hit.kind === "skill" ? "skill" : "hit", g.mute);
-      if (now - lastSave >= 5000) {
+      if ((inExpedition && !g.activity) || now - lastSave >= 5000) {
         recordProgress(g);
         save();
         lastSave = now;

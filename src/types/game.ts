@@ -102,7 +102,23 @@ export interface LegacyProgress {
   weeklyClaim: boolean;
   milestones: string[];
 }
+export type ExpeditionResult = {
+  mode: number;
+  outcome: "complete" | "defeated" | "timeout";
+  seconds: number;
+  damage: number;
+  kills: number;
+  enemyLeft: number;
+  gold: number;
+  gems: number;
+  skillTickets: number;
+  eggs: number;
+  stones: number;
+  rating: number;
+  opponent: number;
+};
 export interface World extends Game {
+  expeditionResult?: ExpeditionResult;
   legacy?: LegacyProgress;
   autoEquip?: boolean;
   lowPower?: boolean;

@@ -1,4 +1,5 @@
 import EraArtwork from "./components/EraArtwork";
+import { remainingSeconds } from "./engine/expedition";
 import { eraReward, eraRoute } from "./engine/eraRoute";
 import { LegacyHub, LegacyButton } from "./components/LegacyHub";
 import { TransferIn, TransferOut } from "./components/DeviceTransfer";
@@ -129,6 +130,7 @@ function Settings({
 export default function App() {
   const { game: g, change, storageError } = useGameEngine(),
     [tab, setTab] = useState(0),
+    [hatchShortcut, setHatchShortcut] = useState(0),
     [compact, setCompact] = useState(
       () =>
         matchMedia(
@@ -154,6 +156,7 @@ export default function App() {
   }, [g.note]);
   useEffect(() => {
     main.current?.scrollTo(0, 0);
+    if (tab !== 1) setHatchShortcut(0);
   }, [tab]);
   const live = useRef({ g, tab, change, compact });
   live.current = { g, tab, change, compact };
@@ -318,9 +321,17 @@ export default function App() {
           {
             [
               <ForgeTab />,
-              <CompanionTab />,
+              <CompanionTab key={hatchShortcut} initialGroup={hatchShortcut ? "pets" : "skills"} />,
               <TechTab />,
-              <DungeonLeagueTab />,
+              <DungeonLeagueTab onForge={focusUpgrade} onHatch={() => {
+                setHatchShortcut(n => n + 1);
+                setTab(1);
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                  const hatch = document.getElementById("crew-hatchery");
+                  hatch?.scrollIntoView({ block: "nearest" });
+                  hatch?.focus({ preventScroll: true });
+                }));
+              }} />,
               <SummonTab />,
             ][tab]
           }
@@ -350,7 +361,7 @@ export default function App() {
               onClick={() => (i === 1 ? setGrowthMenu(true) : setTab(i))}
             >
               <Icon size={20} aria-hidden="true" />
-              {label}
+              {label}{i === 3 && g.activity && <small className="expNavBadge" aria-hidden="true">{remainingSeconds(g.activity.time)}초</small>}
             </button>
           );
         })}

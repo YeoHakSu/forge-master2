@@ -1,3 +1,4 @@
+import { validExpeditionResult } from "./expedition.ts";
 import { hammerLimit, forgeCost, criticalResearch } from "./research.ts";
 import { eraReward } from "./eraRoute.ts";
 import {
@@ -324,5 +325,7 @@ export function validate(raw: unknown): World {
     })
   )
     throw Error("전투 기록 오류");
-  return structuredClone(g);
+  const restored = structuredClone(g);
+  if (!validExpeditionResult(restored.expeditionResult)) delete restored.expeditionResult;
+  return restored;
 }
